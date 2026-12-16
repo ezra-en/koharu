@@ -6,6 +6,7 @@ import { useEffect, useEffectEvent } from 'react'
 import { ColorSamplingProvider } from '@/components/controls/ColorSampling'
 import { ActivityCenter } from '@/components/editor/ActivityCenter'
 import { CanvasWorkspace } from '@/components/editor/CanvasWorkspace'
+import { ChapterBar } from '@/components/editor/ChapterBar'
 import { PageRail } from '@/components/editor/PageRail'
 import { Reader } from '@/components/editor/Reader'
 import { RightSidebar } from '@/components/editor/RightSidebar'
@@ -40,53 +41,56 @@ export function Editor() {
   })
   return (
     <ColorSamplingProvider>
-      <div className='relative min-h-0 flex-1 bg-transparent'>
+      <div className='relative flex min-h-0 flex-1 flex-col bg-transparent'>
         <ActivityCenter />
-        {reading ? (
-          <Reader />
-        ) : (
-          <ResizablePanelGroup
-            id='editor'
-            orientation='horizontal'
-            className='h-full min-h-0'
-            defaultLayout={layout.defaultLayout}
-            onLayoutChanged={layout.onLayoutChanged}
-          >
-            <ResizablePanel
-              id='pages'
-              defaultSize='160px'
-              minSize='160px'
-              maxSize='320px'
-              collapsible
-              collapsedSize='48px'
-              groupResizeBehavior='preserve-pixel-size'
-              className='min-h-0 overflow-hidden'
+        <ChapterBar />
+        <div className='relative min-h-0 flex-1'>
+          {reading ? (
+            <Reader />
+          ) : (
+            <ResizablePanelGroup
+              id='editor'
+              orientation='horizontal'
+              className='h-full min-h-0'
+              defaultLayout={layout.defaultLayout}
+              onLayoutChanged={layout.onLayoutChanged}
             >
-              <PageRail />
-            </ResizablePanel>
-            <ResizableHandle className='w-0 bg-transparent' />
-            <ResizablePanel
-              id='canvas'
-              minSize='420px'
-              className='workspace-corner-mask relative z-10 min-h-0 rounded-tl-2xl bg-transparent shadow-[var(--shadow-content)]'
-            >
-              <CanvasWorkspace />
-            </ResizablePanel>
-            <ResizableHandle className='w-0 bg-transparent' />
-            <ResizablePanel
-              id='inspector'
-              defaultSize='340px'
-              minSize='280px'
-              maxSize='480px'
-              collapsible
-              collapsedSize='48px'
-              groupResizeBehavior='preserve-pixel-size'
-              className='min-h-0 overflow-hidden border-l border-border/40 bg-[var(--surface-panel)]'
-            >
-              <RightSidebar />
-            </ResizablePanel>
-          </ResizablePanelGroup>
-        )}
+              <ResizablePanel
+                id='pages'
+                defaultSize='160px'
+                minSize='160px'
+                maxSize='320px'
+                collapsible
+                collapsedSize='48px'
+                groupResizeBehavior='preserve-pixel-size'
+                className='min-h-0 overflow-hidden'
+              >
+                <PageRail />
+              </ResizablePanel>
+              <ResizableHandle className='w-0 bg-transparent' />
+              <ResizablePanel
+                id='canvas'
+                minSize='420px'
+                className='workspace-corner-mask relative z-10 min-h-0 rounded-tl-2xl bg-transparent shadow-[var(--shadow-content)]'
+              >
+                <CanvasWorkspace />
+              </ResizablePanel>
+              <ResizableHandle className='w-0 bg-transparent' />
+              <ResizablePanel
+                id='inspector'
+                defaultSize='340px'
+                minSize='280px'
+                maxSize='480px'
+                collapsible
+                collapsedSize='48px'
+                groupResizeBehavior='preserve-pixel-size'
+                className='min-h-0 overflow-hidden border-l border-border/40 bg-[var(--surface-panel)]'
+              >
+                <RightSidebar />
+              </ResizablePanel>
+            </ResizablePanelGroup>
+          )}
+        </div>
       </div>
     </ColorSamplingProvider>
   )

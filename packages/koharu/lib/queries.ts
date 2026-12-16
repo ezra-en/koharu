@@ -37,6 +37,7 @@ export const pagesKey = ['pages'] as const
 /** Each page's thumbnails, by its id and what they show. */
 export const thumbnailKey = ['thumbnail'] as const
 export const projectsKey = ['projects'] as const
+export const workspaceKey = ['workspace'] as const
 export const fontsKey = ['fonts'] as const
 export const preferencesKey = ['preferences'] as const
 export const modelsKey = ['models'] as const
@@ -264,6 +265,16 @@ export function useProjects() {
     queryKey: projectsKey,
     queryFn: () => commands.listProjects(),
     refetchOnMount: 'always',
+  })
+}
+
+/** The active workspace, its chapters, and the chapter open in it; none without one. */
+export function useWorkspace(enabled = true) {
+  return useQuery({
+    queryKey: workspaceKey,
+    queryFn: () => commands.getWorkspace(),
+    refetchOnMount: 'always',
+    enabled,
   })
 }
 

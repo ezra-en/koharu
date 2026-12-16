@@ -51,6 +51,7 @@ export interface Camera {
 
 /** The right pane's tabs. */
 export type Panel = 'layers' | 'story' | 'agent'
+export type StartView = 'projects' | 'workspaces' | 'gallery'
 export type PipelineScope = 'selected-pages' | 'project'
 export const pipelineStages: readonly Stage[] = ['detect', 'recognize', 'inpaint', 'translate']
 
@@ -117,8 +118,8 @@ interface KoharuStore {
   shortcuts: Keys
   /** Whether the History window shows over the canvas. */
   historyOpen: boolean
-  /** Whether the start view shows the gallery, not the projects. */
-  galleryOpen: boolean
+  /** Which view the start screen shows. */
+  startView: StartView
   /** Whether the main window reads the open project, not edits it. */
   reading: boolean
   /** How far an extension's chapter loading into the open project went. */
@@ -136,7 +137,7 @@ interface KoharuStore {
   setCustomCanvasColor: (color: string) => void
   setShortcuts: (shortcuts: Keys) => void
   setHistoryOpen: (open: boolean) => void
-  setGalleryOpen: (open: boolean) => void
+  setStartView: (view: StartView) => void
   setReading: (reading: boolean) => void
   selectLayers: (layers: LayerId[]) => void
   setTool: (tool: CanvasTool) => void
@@ -180,7 +181,7 @@ export const useKoharuStore = create<KoharuStore>()(
       customCanvasColor: '#808080',
       shortcuts: {},
       historyOpen: false,
-      galleryOpen: false,
+      startView: 'projects',
       reading: false,
       loading: null,
       selectPages: (selectedPages) => set({ selectedPages: [...new Set(selectedPages)] }),
@@ -197,7 +198,7 @@ export const useKoharuStore = create<KoharuStore>()(
       setCustomCanvasColor: (customCanvasColor) => set({ customCanvasColor }),
       setShortcuts: (shortcuts) => set({ shortcuts }),
       setHistoryOpen: (historyOpen) => set({ historyOpen }),
-      setGalleryOpen: (galleryOpen) => set({ galleryOpen }),
+      setStartView: (startView) => set({ startView }),
       setReading: (reading) => set({ reading }),
       selectLayers: (selectedLayers) => set({ selectedLayers: [...new Set(selectedLayers)] }),
       setTool: (tool) => set({ tool }),
@@ -234,7 +235,7 @@ export const useKoharuStore = create<KoharuStore>()(
         shortcuts,
         processingScope,
         processingStages,
-        galleryOpen,
+        startView,
       }) => ({
         tool,
         brush,
@@ -247,7 +248,7 @@ export const useKoharuStore = create<KoharuStore>()(
         shortcuts,
         processingScope,
         processingStages,
-        galleryOpen,
+        startView,
       }),
     },
   ),

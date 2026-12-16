@@ -2,12 +2,13 @@
 
 import { useMutation } from '@tanstack/react-query'
 import { useVirtualizer } from '@tanstack/react-virtual'
-import { Folder, FolderPlus, Library, Plus, Settings, Trash2 } from 'lucide-react'
+import { Folder, FolderOpen, FolderPlus, Library, Plus, Settings, Trash2 } from 'lucide-react'
 import { useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { ListSearch } from '@/components/controls/PickerSearch'
 import { Gallery } from '@/components/start/Gallery'
+import { Workspaces } from '@/components/start/Workspaces'
 import { pageKey, projectKey, projectsKey, refresh, useProjects } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
 import { commands } from '@koharu/ipc/protocol'
@@ -32,8 +33,8 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/t
 export function StartView() {
   const { t } = useTranslation()
   const setSettingsOpen = useKoharuStore((state) => state.setSettingsOpen)
-  const galleryOpen = useKoharuStore((state) => state.galleryOpen)
-  const setGalleryOpen = useKoharuStore((state) => state.setGalleryOpen)
+  const startView = useKoharuStore((state) => state.startView)
+  const setStartView = useKoharuStore((state) => state.setStartView)
   const setReading = useKoharuStore((state) => state.setReading)
   const list = useProjects()
   const projects = list.data ?? []
@@ -90,8 +91,8 @@ export function StartView() {
             </div>
             <div className='flex shrink-0 items-center gap-2'>
               <ToggleGroup
-                value={[galleryOpen ? 'gallery' : 'projects']}
-                onValueChange={([next]) => next && setGalleryOpen(next === 'gallery')}
+                value={[startView]}
+                onValueChange={([next]) => next && setStartView(next as typeof startView)}
                 aria-label={t('start.views')}
                 className='rounded-lg border border-input bg-background p-0.5'
               >
@@ -100,6 +101,12 @@ export function StartView() {
                   className='h-7 gap-1.5 px-2.5 text-[10px] text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground hover:aria-pressed:bg-primary/90'
                 >
                   <Folder className='size-3' /> {t('start.projectList')}
+                </ToggleGroupItem>
+                <ToggleGroupItem
+                  value='workspaces'
+                  className='h-7 gap-1.5 px-2.5 text-[10px] text-muted-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground hover:aria-pressed:bg-primary/90'
+                >
+                  <FolderOpen className='size-3' /> {t('workspace.tab')}
                 </ToggleGroupItem>
                 <ToggleGroupItem
                   value='gallery'
@@ -130,9 +137,10 @@ export function StartView() {
 
           {/* A 0 px basis, not flex-1's 0 %, which a column of no set height reads as the
               panel's content, so the panel takes the window's height and its list scrolls. */}
-          {galleryOpen && <Gallery />}
+          {startView === 'gallery' && <Gallery />}
+          {startView === 'workspaces' && <Workspaces />}
           <div
-            hidden={galleryOpen}
+            hidden={startView !== 'projects'}
             className='mt-7 grid min-h-[390px] grow basis-0 grid-rows-[auto_minmax(0,1fr)] overflow-hidden rounded-2xl border border-border/80 bg-[var(--surface-panel)] md:grid-cols-[300px_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)]'
           >
             <aside className='flex flex-col border-b border-border/80 bg-[var(--surface-titlebar)]/55 p-6 md:border-r md:border-b-0'>

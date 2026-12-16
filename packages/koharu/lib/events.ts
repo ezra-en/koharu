@@ -14,6 +14,7 @@ import {
   refresh,
   showError,
   thumbnailKey,
+  workspaceKey,
   type ProjectView,
 } from './queries'
 import { altLabel } from './shortcuts'
@@ -77,8 +78,9 @@ function receiveChapter(loading: Loading): void {
 
 /** Another project opened, or the open one closed: its selection and its conversation start empty,
  * and no thumbnail is kept, since its pages' revisions aren't. A project told again, after changes
- * the interface missed, is read again, its thumbnails and the pages Story lists too, and its pages'
- * selection starts again from the page shown, as those changes may have taken selected pages away. */
+ * the interface missed, is read again, its thumbnails and the pages Story lists too, its workspace's
+ * open chapter among them, and its pages' selection starts again from the page shown, as those
+ * changes may have taken selected pages away. */
 function receiveProject(name: string | null): void {
   const previous = queryClient.getQueryData<ProjectView | null>(projectKey)
   const store = useKoharuStore.getState()
@@ -93,8 +95,9 @@ function receiveProject(name: string | null): void {
   if (name === null) {
     queryClient.setQueryData(projectKey, null)
     queryClient.setQueryData(pageKey, null)
+    void refresh(workspaceKey).catch(() => undefined)
   } else {
-    void refresh(projectKey, pageKey, pagesKey, thumbnailKey).catch(() => undefined)
+    void refresh(projectKey, pageKey, pagesKey, thumbnailKey, workspaceKey).catch(() => undefined)
   }
 }
 
