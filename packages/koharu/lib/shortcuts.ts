@@ -15,6 +15,8 @@ export const commandKeys = {
   redo: 'mod+shift+z',
   /** The clipboard's image, as a new page. */
   paste: 'mod+v',
+  /** The clipboard's image, as a new layer on the shown page. */
+  pasteLayer: 'mod+shift+v',
   selectAll: 'mod+a',
   /** Of the area the marquee, the lasso, and the magic wand marked. */
   deselect: 'mod+d',

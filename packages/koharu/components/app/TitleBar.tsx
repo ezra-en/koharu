@@ -4,7 +4,7 @@ import * as Sentry from '@sentry/nextjs'
 import { useIsMutating, useMutation } from '@tanstack/react-query'
 import { invoke } from '@tauri-apps/api/core'
 import { openUrl } from '@tauri-apps/plugin-opener'
-import { BookOpen, FilePlus2, FolderOpen, LoaderCircle, PenLine } from 'lucide-react'
+import { BookOpen, FilePlus2, FolderOpen, ImagePlus, LoaderCircle, PenLine } from 'lucide-react'
 import Image from 'next/image'
 import { useState, type ComponentProps } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -21,11 +21,12 @@ import {
   useImportPages,
   usePage,
   usePaste,
+  usePlaceImage,
   usePreferences,
   useProject,
   useSavePreferences,
 } from '@/lib/queries'
-import { applyDefaultStyles, deleteSelection } from '@/lib/scene'
+import { applyDefaultStyles, deleteSelection, flipLayers, flipPage } from '@/lib/scene'
 import { useKeyboard, type Shortcut } from '@/lib/shortcuts'
 import { useKoharuStore } from '@/lib/store'
 import { commands, type ExportFormat, type ImageFormat, type PageId } from '@koharu/ipc/protocol'
@@ -110,6 +111,7 @@ export function TitleBar() {
   const editing = !settingsOpen && !reading
   const { importPages, importing } = useImportPages()
   const paste = usePaste()
+  const { placeImage, placing } = usePlaceImage()
   const updateCheck = useMutation({ mutationFn: () => checkForUpdates(true) })
   const exportable = pages.map(({ id }) => id).filter((id) => selectedPages.includes(id))
 
@@ -212,6 +214,17 @@ export function TitleBar() {
                   </MenubarItem>
                 </MenubarSubContent>
               </MenubarSub>
+              <MenubarItem
+                disabled={!editing || !project || !page || placing}
+                onClick={() => placeImage('files')}
+              >
+                {placing ? (
+                  <LoaderCircle className='animate-spin' aria-hidden='true' />
+                ) : (
+                  <ImagePlus />
+                )}
+                {t('menu.placeImage')}
+              </MenubarItem>
               <ExportMenu
                 label='menu.export'
                 pages={null}
@@ -280,6 +293,38 @@ export function TitleBar() {
               <MenubarItem disabled={!editing || !project || importing} onClick={() => paste.run()}>
                 {t('menu.paste')}
                 <KeyShortcut shortcut='paste' />
+              </MenubarItem>
+              <MenubarItem
+                disabled={!editing || !project || !page || placing}
+                onClick={() => placeImage('clipboard')}
+              >
+                {t('menu.pasteLayer')}
+                <KeyShortcut shortcut='pasteLayer' />
+              </MenubarItem>
+              <MenubarSeparator />
+              <MenubarItem
+                disabled={!editing || !page || selectedLayers.length === 0}
+                onClick={() => page && send(flipLayers, page.layers, selectedLayers, 'horizontal')}
+              >
+                {t('menu.flipHorizontal')}
+              </MenubarItem>
+              <MenubarItem
+                disabled={!editing || !page || selectedLayers.length === 0}
+                onClick={() => page && send(flipLayers, page.layers, selectedLayers, 'vertical')}
+              >
+                {t('menu.flipVertical')}
+              </MenubarItem>
+              <MenubarItem
+                disabled={!editing || !page || page.layers.length === 0}
+                onClick={() => page && send(flipPage, page.layers, 'horizontal')}
+              >
+                {t('menu.flipPageHorizontal')}
+              </MenubarItem>
+              <MenubarItem
+                disabled={!editing || !page || page.layers.length === 0}
+                onClick={() => page && send(flipPage, page.layers, 'vertical')}
+              >
+                {t('menu.flipPageVertical')}
               </MenubarItem>
               <MenubarSeparator />
               <MenubarItem

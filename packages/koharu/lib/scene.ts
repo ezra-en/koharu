@@ -2,6 +2,7 @@
 
 import {
   commands,
+  type Axis,
   type Change,
   type CharStyle,
   type Face,
@@ -19,7 +20,9 @@ import {
   isBlockLayer,
   isTextLayer,
   letteringOf,
+  outermostLayers,
   removableLayers,
+  walkLayers,
   type Move,
   type Part,
 } from './document'
@@ -76,6 +79,44 @@ export function deleteLayers(layers: LayerId[]): Promise<Change> {
 export async function deleteSelection(selected: LayerId[], layers: Layer[]): Promise<void> {
   const removable = removableLayers(layers, selected)
   if (removable.length) await deleteLayers(removable)
+}
+
+/** Mirrors selected layers in place about their own bounds, as one undo step. A container mirrors
+ * everything inside it, so layers inside a selected one are left out; a selected block clean-up or
+ * mask no selected block or container carries flips on its own. */
+export function flipLayers(layers: Layer[], selected: LayerId[], axis: Axis): Promise<Change> {
+  const parts = new Set<LayerId>()
+  for (const { layer } of walkLayers(layers)) {
+    if (!isBlockLayer(layer)) continue
+    if (layer.cleanup) parts.add(layer.cleanup.id)
+    if (layer.mask) parts.add(layer.mask.id)
+  }
+  const roots = outermostLayers(
+    layers,
+    selected.filter((id) => !parts.has(id)),
+  )
+  const carried = new Set(roots)
+  const targets = [...roots]
+  for (const { layer, ancestors } of walkLayers(layers)) {
+    if (!isBlockLayer(layer) || carried.has(layer.id)) continue
+    if (ancestors.some((ancestor) => carried.has(ancestor.id))) continue
+    for (const part of [layer.cleanup?.id, layer.mask?.id]) {
+      if (part !== undefined && selected.includes(part)) targets.push(part)
+    }
+  }
+  return edit(
+    axis === 'horizontal' ? 'flip_horizontal' : 'flip_vertical',
+    targets.map((layer) => ({ op: 'flip_layer', layer, axis })),
+  )
+}
+
+/** Mirrors every top-level layer of the page in place, as one undo step; the page's background
+ * scan has no transform and stays as it is. */
+export function flipPage(layers: Layer[], axis: Axis): Promise<Change> {
+  return edit(
+    'flip_page',
+    layers.map((layer) => ({ op: 'flip_layer', layer: layer.id, axis })),
+  )
 }
 
 /** Moves layers in one undo step, each under its parent, or to the page's top level, at its

@@ -10,7 +10,8 @@ import { ChapterBar } from '@/components/editor/ChapterBar'
 import { PageRail } from '@/components/editor/PageRail'
 import { Reader } from '@/components/editor/Reader'
 import { RightSidebar } from '@/components/editor/RightSidebar'
-import { useImportPages } from '@/lib/queries'
+import { isPlaceableImage } from '@/lib/place'
+import { useImportPages, usePlaceImage, useProject } from '@/lib/queries'
 import { useKoharuStore } from '@/lib/store'
 import {
   ResizableHandle,
@@ -25,12 +26,25 @@ import {
 export function Editor() {
   const reading = useKoharuStore((state) => state.reading)
   const { importPages } = useImportPages()
+  const { placeImage } = usePlaceImage()
+  const project = useProject().data
   // The interface renders off-screen, so the page never sees a drag from the system: the window
-  // takes the files and folders dropped on it and tells their paths.
-  const drop = useEffectEvent((paths: string[]) => importPages({ paths }))
+  // takes the files and folders dropped on it and tells their paths. Image files dropped over
+  // the canvas become layers on the shown page; anything else imports pages.
+  const drop = useEffectEvent((paths: string[], x: number, y: number) => {
+    const scale = window.devicePixelRatio || 1
+    const overCanvas = Boolean(
+      document.elementFromPoint(x / scale, y / scale)?.closest('[data-testid="canvas-viewport"]'),
+    )
+    if (project?.page != null && overCanvas && paths.length > 0 && paths.every(isPlaceableImage)) {
+      placeImage({ paths })
+    } else {
+      importPages({ paths })
+    }
+  })
   useEffect(() => {
     const unlisten = getCurrentWindow().onDragDropEvent(({ payload }) => {
-      if (payload.type === 'drop') drop(payload.paths)
+      if (payload.type === 'drop') drop(payload.paths, payload.position.x, payload.position.y)
     })
     return () => void unlisten.then((stop) => stop())
   }, [])

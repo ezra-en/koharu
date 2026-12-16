@@ -22,6 +22,7 @@ import {
   type Page,
   type PageId,
   type PageSummary,
+  type PlaceSource,
   type Preferences,
   type ProjectAnswer,
 } from '@koharu/ipc/protocol'
@@ -313,6 +314,20 @@ export function useCommand<Args extends unknown[], Result>(
 export function useImportPages() {
   const { run, busy } = useCommand(['import-pages'], commands.import, 'navigator.importing')
   return { importPages: run, importing: busy }
+}
+
+/** Places images as new raster layers on the shown page and selects them; the change arrives as
+ * an event. */
+export function usePlaceImage() {
+  const { run, busy } = useCommand(
+    ['place-image'],
+    async (source: PlaceSource) => {
+      const placed = await commands.placeImage(source)
+      if (placed.length) useKoharuStore.getState().selectLayers(placed)
+    },
+    'navigator.placing',
+  )
+  return { placeImage: run, placing: busy }
 }
 
 /** Adds the clipboard's image as a page and shows it, as Photoshop shows what it pastes. */
