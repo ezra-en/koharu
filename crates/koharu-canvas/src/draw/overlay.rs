@@ -372,6 +372,13 @@ impl<'a, 'g> Overlay<'a, 'g> {
         )
     }
 
+    /// Where a pixel layer being distorted or put in perspective will land;
+    /// its resampled pixels replace it when the drag ends.
+    pub fn placeholder(&mut self, outline: &BezPath) {
+        let tint = color(self.colors.selection).with_alpha(0.15);
+        self.filled(self.view.to_screen(), tint, outline);
+    }
+
     /// Photoshop's grid over `page`: a hairline every subdivision, in a grey
     /// that shows on a page in either theme, fainter but at a gridline. A
     /// level whose lines would come closer than `DENSEST` isn't drawn.

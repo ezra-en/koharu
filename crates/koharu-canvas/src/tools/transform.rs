@@ -302,10 +302,18 @@ impl Transform {
             .collect()
     }
 
-    /// Each lifted layer's own drawing, where the drag takes it.
+    /// Each lifted layer's own drawing, where the drag takes it. A pixel
+    /// layer under a perspective previews as its tinted outline, since its
+    /// pixels bake when the drag ends.
     pub fn preview(&self, overlay: &mut Overlay) -> anyhow::Result<()> {
         for (index, own) in &self.drawn {
-            overlay.frame(&own.transformed(self.by(&self.controls[*index])))?;
+            let control = &self.controls[*index];
+            let by = self.by(control);
+            if control.pixelated && by.affine().is_none() {
+                overlay.placeholder(control.moved(by).outline());
+                continue;
+            }
+            overlay.frame(&own.transformed(by))?;
         }
         Ok(())
     }

@@ -325,3 +325,68 @@ fn a_page_exports_as_layers_photoshop_can_edit() {
         assert_eq!(words(translation_record), translation);
     }
 }
+
+/// A raster resampled by `transform_layer` exports its baked pixels at the
+/// resampled bounds, not its old ones.
+#[test]
+fn a_resampled_raster_exports_its_baked_pixels() {
+    let dir = tempfile::tempdir().expect("a temporary directory");
+    let mut session = Session::create(dir.path().join("test.khr"), koharu_scene::Meta::default())
+        .expect("a project");
+    let pixels = [200u8, 30, 30, 255].repeat(4 * 2);
+    let ops: Vec<Op> = [
+        json!({"op": "add_page", "id": "$page", "index": 0,
+            "size": {"width": 100, "height": 100}}),
+        json!({"op": "add_layer", "id": "$raster", "page": "$page", "index": 0,
+            "layer": {"kind": "raster", "name": "Warped", "offset": {"x": 10, "y": 10}}}),
+        json!({"op": "write_pixels", "layer": "$raster",
+            "rect": {"x": 0, "y": 0, "width": 4, "height": 2}, "pixels": pixels}),
+    ]
+    .into_iter()
+    .map(|op| serde_json::from_value(op).expect("an op"))
+    .collect();
+    let change = session
+        .apply(Edit {
+            label: "test".into(),
+            ops,
+        })
+        .expect("an edit");
+    let page = change.pages.added[0];
+    let raster = change
+        .created
+        .iter()
+        .find_map(|created| match created {
+            koharu_scene::Created::Layer { id, .. } => Some(*id),
+            _ => None,
+        })
+        .expect("the raster layer");
+    session
+        .apply(Edit {
+            label: "scale".into(),
+            ops: vec![Op::TransformLayer {
+                layer: raster.into(),
+                transform: koharu_scene::Projection::from(kurbo::Affine::scale(2.0)),
+            }],
+        })
+        .expect("a resample");
+
+    let renderer = Renderer::new();
+    if let Err(error) = Gpu::get() {
+        eprintln!("skipped without a GPU: {error}");
+        return;
+    }
+    let bytes = export(&session, &renderer, page, &labels()).expect("a PSD");
+    let file = PsdFile::from_bytes(&bytes).expect("it reads back");
+    let warped = record(&file, "Warped");
+    assert_eq!(
+        (
+            warped.rect.left,
+            warped.rect.top,
+            warped.rect.right,
+            warped.rect.bottom
+        ),
+        (20, 20, 28, 24)
+    );
+    let red = warped.decode_channel(0, 8, Version::Psd).expect("pixels");
+    assert!(red.iter().all(|&value| value == 200), "baked straight red");
+}

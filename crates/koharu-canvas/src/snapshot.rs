@@ -238,6 +238,7 @@ impl Walk<'_> {
                     )
                     .unpicked();
                     control.pixelated = true;
+                    control.distorts = true;
                     self.controls.push(control);
                 }
                 match &block.translation {
@@ -267,6 +268,7 @@ impl Walk<'_> {
                 .map(|bounds| {
                     let mut control = plain(bounds, Projection::default(), Resize::All, true);
                     control.pixelated = true;
+                    control.distorts = true;
                     control
                 }),
             _ => None,

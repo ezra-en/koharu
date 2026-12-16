@@ -974,12 +974,16 @@ fn brush(diameter: f64, color: [f32; 4]) -> Brush {
 
 /// A 60×40 opaque raster at (50, 50) on a 200×200 page.
 fn solid_raster() -> Vec<Value> {
+    solid_raster_in([255u8; 4])
+}
+
+fn solid_raster_in(pixel: [u8; 4]) -> Vec<Value> {
     vec![
         json!({"op": "add_layer", "id": "$raster", "page": "$page", "index": 0, "layer": {
             "kind": "raster", "offset": {"x": 50, "y": 50},
         }}),
         json!({"op": "write_pixels", "layer": "$raster",
-            "rect": {"x": 0, "y": 0, "width": 60, "height": 40}, "pixels": vec![255u8; 60 * 40 * 4]}),
+            "rect": {"x": 0, "y": 0, "width": 60, "height": 40}, "pixels": pixel.repeat(60 * 40)}),
     ]
 }
 
@@ -999,6 +1003,142 @@ fn a_raster_has_handles_and_moves_by_whole_pixels() {
         before,
         "a whole-pixel move touches no pixels"
     );
+}
+
+/// Ctrl on a raster's corner distorts it and Ctrl+Alt+Shift puts it in
+/// perspective, with a tinted placeholder preview and baked pixels on release.
+#[test]
+fn ctrl_on_a_raster_corner_distorts_and_with_alt_and_shift_puts_in_perspective() {
+    let Some(mut fixture) = unscaled_of((200, 200), solid_raster()) else {
+        return;
+    };
+    let raster = layers(&fixture)[0];
+    fixture.canvas.select(vec![raster]);
+
+    let mut effects = fixture
+        .canvas
+        .input(down((110.0, 50.0), CONTROL))
+        .expect("input");
+    effects.extend(fixture.canvas.input(drag(1, (120.0, 40.0))).expect("input"));
+    assert!(fixture.canvas.draw().expect("a draw").is_some());
+    let snapshot = fixture.canvas.snapshot().expect("pixels");
+    assert_ne!(
+        snapshot.get_pixel(113, 55).0,
+        [255; 4],
+        "the tinted placeholder shows where the pixels will land"
+    );
+    effects.extend(fixture.canvas.input(up(1, (120.0, 40.0))).expect("input"));
+    {
+        let edit = effects
+            .iter()
+            .find_map(|effect| match effect {
+                Effect::Edit(edit) => Some(edit),
+                _ => None,
+            })
+            .expect("an edit");
+        assert_eq!(edit.label, "distort");
+        let [Op::TransformLayer { transform, .. }] = &edit.ops[..] else {
+            panic!("not one transform: {:?}", edit.ops);
+        };
+        assert!(transform.affine().is_none(), "a projective map");
+    }
+    assert_eq!(apply(&mut fixture, effects), ["distort"]);
+    assert_eq!(layer(&fixture, raster)["offset"], json!({"x": 50, "y": 40}));
+
+    drop(fixture);
+    let Some(mut fixture) = unscaled_of((200, 200), solid_raster()) else {
+        return;
+    };
+    let raster = layers(&fixture)[0];
+    fixture.canvas.select(vec![raster]);
+    let all = CONTROL | Modifiers::ALT | SHIFT;
+    let mut effects = fixture
+        .canvas
+        .input(down((50.0, 90.0), all))
+        .expect("input");
+    effects.extend(fixture.canvas.input(drag(1, (60.0, 91.0))).expect("input"));
+    assert!(fixture.canvas.draw().expect("a draw").is_some());
+    effects.extend(fixture.canvas.input(up(1, (60.0, 91.0))).expect("input"));
+    {
+        let edit = effects
+            .iter()
+            .find_map(|effect| match effect {
+                Effect::Edit(edit) => Some(edit),
+                _ => None,
+            })
+            .expect("an edit");
+        assert_eq!(edit.label, "perspective");
+        let [Op::TransformLayer { transform, .. }] = &edit.ops[..] else {
+            panic!("not one transform: {:?}", edit.ops);
+        };
+        assert!(transform.affine().is_none(), "a projective map");
+    }
+    assert_eq!(apply(&mut fixture, effects), ["perspective"]);
+    assert_eq!(layer(&fixture, raster)["offset"], json!({"x": 50, "y": 50}));
+    assert_eq!(pixel(&fixture, raster, (1, 39))[3], 0);
+    assert!(pixel(&fixture, raster, (30, 20))[3] > 0);
+}
+
+#[test]
+fn ctrl_on_a_cleanup_corner_distorts_it() {
+    let Some((mut fixture, block, cleanup)) = painted_cleanup() else {
+        return;
+    };
+    fixture.canvas.select(vec![cleanup]);
+    let before = fixture.session.lock().tiles_hash(cleanup).expect("a hash");
+    let mut effects = fixture
+        .canvas
+        .input(down((30.0, 30.0), CONTROL))
+        .expect("input");
+    effects.extend(fixture.canvas.input(drag(1, (40.0, 40.0))).expect("input"));
+    assert!(fixture.canvas.draw().expect("a draw").is_some());
+    effects.extend(fixture.canvas.input(up(1, (40.0, 40.0))).expect("input"));
+    {
+        let edit = effects
+            .iter()
+            .find_map(|effect| match effect {
+                Effect::Edit(edit) => Some(edit),
+                _ => None,
+            })
+            .expect("an edit");
+        assert_eq!(edit.label, "distort");
+        let [Op::TransformLayer { transform, .. }] = &edit.ops[..] else {
+            panic!("not one transform: {:?}", edit.ops);
+        };
+        assert!(transform.affine().is_none(), "a projective map");
+    }
+    assert_eq!(apply(&mut fixture, effects), ["distort"]);
+    assert_eq!(
+        layer(&fixture, block)["cleanup"]["offset"],
+        json!({"x": 10, "y": 10})
+    );
+    assert_ne!(fixture.session.lock().tiles_hash(cleanup).expect("a hash"), before);
+}
+
+/// An affine drag of a raster still lifts its pixels and previews them live.
+#[test]
+fn an_affine_raster_drag_previews_its_pixels() {
+    let Some(mut fixture) = unscaled_of((200, 200), solid_raster_in([255, 0, 0, 255])) else {
+        return;
+    };
+    let raster = layers(&fixture)[0];
+    fixture.canvas.select(vec![raster]);
+    let mut effects = fixture
+        .canvas
+        .input(down((80.0, 70.0), Modifiers::default()))
+        .expect("input");
+    effects.extend(fixture.canvas.input(drag(1, (140.0, 70.0))).expect("input"));
+    assert!(fixture.canvas.draw().expect("a draw").is_some());
+    let snapshot = fixture.canvas.snapshot().expect("pixels");
+    assert_eq!(snapshot.get_pixel(60, 60).0, [255; 4], "lifted from the page");
+    assert_eq!(
+        snapshot.get_pixel(130, 60).0,
+        [255, 0, 0, 255],
+        "moved pixels preview live"
+    );
+    effects.extend(fixture.canvas.input(up(1, (140.0, 70.0))).expect("input"));
+    assert_eq!(apply(&mut fixture, effects), ["move"]);
+    assert_eq!(layer(&fixture, raster)["offset"], json!({"x": 110, "y": 50}));
 }
 
 #[test]
