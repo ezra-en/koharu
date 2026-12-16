@@ -1542,6 +1542,21 @@ export type Wand = {
   antialias: boolean
 }
 
+/**  A chapter in a workspace: its project name, the file stem. */
+export type WorkspaceChapter = {
+  name: string
+  /**  The file's modification time, in seconds since the Unix epoch. */
+  modified: number | null
+}
+
+/**  The active workspace, its chapters, and the chapter open in it. */
+export type WorkspaceInfo = {
+  root: string
+  name: string
+  chapters: WorkspaceChapter[]
+  open: string | null
+}
+
 export const commands = {
   listProjects: () =>
     runner('list_projects', (options) => invoke<string[]>('list_projects', {}, options)),
@@ -1556,6 +1571,31 @@ export const commands = {
   /** The open project's name, for an interface that loaded after it opened. */
   getOpenProject: () =>
     runner('get_open_project', (options) => invoke<string | null>('get_open_project', {}, options)),
+  /** Opens `path` as the active workspace, closing any open project first. */
+  openWorkspace: (path: string) =>
+    runner('open_workspace', (options) =>
+      invoke<WorkspaceInfo>('open_workspace', { path }, options),
+    ),
+  /** Clears the active workspace and closes the open project. */
+  closeWorkspace: () =>
+    runner('close_workspace', (options) => invoke<null>('close_workspace', {}, options)),
+  getWorkspace: () =>
+    runner('get_workspace', (options) =>
+      invoke<WorkspaceInfo | null>('get_workspace', {}, options),
+    ),
+  openWorkspaceChapter: (name: string) =>
+    runner('open_workspace_chapter', (options) =>
+      invoke<null>('open_workspace_chapter', { name }, options),
+    ),
+  createWorkspaceChapter: (name: string) =>
+    runner('create_workspace_chapter', (options) =>
+      invoke<null>('create_workspace_chapter', { name }, options),
+    ),
+  /** Deletes a chapter, closing it first if it's the open project. */
+  deleteWorkspaceChapter: (name: string) =>
+    runner('delete_workspace_chapter', (options) =>
+      invoke<null>('delete_workspace_chapter', { name }, options),
+    ),
   /** The page the canvas shows. */
   getShownPage: () =>
     runner('get_shown_page', (options) => invoke<PageId | null>('get_shown_page', {}, options)),

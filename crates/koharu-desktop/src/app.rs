@@ -31,6 +31,7 @@ use crate::{
     events::{self, Event},
     library::Library,
     screen::{self, Screen},
+    workspace::Workspace,
 };
 
 pub struct App {
@@ -39,6 +40,8 @@ pub struct App {
     pub pipeline: Pipeline,
     pub screen: Screen,
     pub project: Mutex<Option<Project>>,
+    /// The workspace whose chapters the open project belongs to, if any.
+    pub workspace: Mutex<Option<Workspace>>,
     /// Held while it opens what the system asked, one request at a time.
     opening: Mutex<()>,
     /// Set once the window's app starts, before anything is told.
@@ -89,6 +92,7 @@ impl App {
             screen: Screen::default(),
             pipeline,
             project: Mutex::new(None),
+            workspace: Mutex::new(None),
             opening: Mutex::new(()),
             handle: OnceLock::new(),
             mcp: OnceLock::new(),

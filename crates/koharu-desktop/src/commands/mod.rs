@@ -15,6 +15,7 @@ mod preferences;
 mod processing;
 mod project;
 mod scene;
+mod workspace;
 
 use serde::Serialize;
 use specta::{
@@ -64,6 +65,12 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         project::delete_project,
         project::close,
         project::get_open_project,
+        workspace::open_workspace,
+        workspace::close_workspace,
+        workspace::get_workspace,
+        workspace::open_workspace_chapter,
+        workspace::create_workspace_chapter,
+        workspace::delete_workspace_chapter,
         pages::get_shown_page,
         pages::show,
         scene::query,
@@ -153,6 +160,12 @@ pub fn bindings(types: &mut Types) -> Vec<Function> {
         project::delete_project,
         project::close,
         project::get_open_project,
+        workspace::open_workspace,
+        workspace::close_workspace,
+        workspace::get_workspace,
+        workspace::open_workspace_chapter,
+        workspace::create_workspace_chapter,
+        workspace::delete_workspace_chapter,
         pages::get_shown_page,
         pages::show,
         scene::query,

@@ -10,6 +10,7 @@ mod library;
 mod profile;
 mod screen;
 mod strip;
+mod workspace;
 
 use std::{path::PathBuf, sync::Arc};
 

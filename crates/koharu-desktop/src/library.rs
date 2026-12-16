@@ -61,8 +61,7 @@ impl Library {
 
     /// The project file at `path`, in this folder or not.
     pub fn load(&self, path: &Path) -> Result<Session> {
-        Session::open(path, preferred()?)
-            .with_context(|| format!("failed to open {}", path.display()))
+        load(path)
     }
 
     pub fn exists(&self, name: &str) -> Result<bool> {
@@ -98,10 +97,16 @@ impl Library {
     }
 }
 
+/// The project file at `path`, in any folder.
+pub(crate) fn load(path: &Path) -> Result<Session> {
+    Session::open(path, preferred()?)
+        .with_context(|| format!("failed to open {}", path.display()))
+}
+
 /// What a new project holds, and a file from before projects held their own
 /// styles takes: Preferences' styles, as a new InDesign document takes the
 /// styles made with none open.
-fn preferred() -> Result<Meta> {
+pub(crate) fn preferred() -> Result<Meta> {
     let config: RendererConfig = koharu_config::get()?;
     let mut meta = Meta::default();
     for (kernel, faces) in config.styles {
