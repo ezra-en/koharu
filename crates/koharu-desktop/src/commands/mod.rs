@@ -11,6 +11,7 @@ mod hardware;
 pub(crate) mod import;
 mod keyboard;
 mod pages;
+mod place;
 mod preferences;
 mod processing;
 mod project;
@@ -107,6 +108,7 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         fonts::list_fonts,
         fonts::get_font_preview,
         import::import,
+        place::place_image,
         export::export,
         keyboard::get_keyboard,
         hardware::get_hardware,
@@ -203,6 +205,7 @@ pub fn bindings(types: &mut Types) -> Vec<Function> {
         fonts::list_fonts,
         fonts::get_font_preview,
         import::import,
+        place::place_image,
         export::export,
         keyboard::get_keyboard,
         hardware::get_hardware,

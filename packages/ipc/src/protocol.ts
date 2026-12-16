@@ -1050,6 +1050,15 @@ export type Place = {
   label: string
 }
 
+/**  Where a placed image comes from. */
+export type PlaceSource =
+  /**  Images picked in the file dialog. */
+  | 'files'
+  /**  Image files dropped on the canvas, or named by a caller. */
+  | { paths: string[] }
+  /**  The clipboard's image; nothing when it holds none. */
+  | 'clipboard'
+
 export type Preferences = {
   pipeline: PipelineConfig
   renderer: RendererConfig
@@ -1714,6 +1723,9 @@ export const commands = {
   /** Adds pages after the project's last: from picked or dropped files and folders, in name order, numbers by value, and an archive's or a PDF's own pages in theirs; or from the clipboard's image. Gives back the first page added, if any. */
   import: (source: ImportSource) =>
     runner('import', (options) => invoke<PageId | null>('import', { source }, options)),
+  /** Places each image as a new raster layer centred on the shown page, as one undo step, and gives back their ids, bottom first. */
+  placeImage: (source: PlaceSource) =>
+    runner('place_image', (options) => invoke<LayerId[]>('place_image', { source }, options)),
   /** Picks where the open project's pages go, and writes them there: `pages` alone, or every page when it's `None`, in the project's order. A picked folder already holding files of the kind the export writes is answered, with nothing written, as Lightroom's export asks before replacing one; given back as `destination`, the export writes into it. */
   export: (pages: PageId[] | null, format: ExportFormat, destination: string | null) =>
     runner('export', (options) =>

@@ -101,7 +101,7 @@ impl App {
     }
 
     /// Uses the clipboard, made on first use.
-    fn clipboard<T>(
+    pub(crate) fn clipboard<T>(
         &self,
         f: impl FnOnce(&mut arboard::Clipboard) -> Result<T, arboard::Error>,
     ) -> Result<T, arboard::Error> {

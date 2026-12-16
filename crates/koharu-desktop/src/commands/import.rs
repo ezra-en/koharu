@@ -31,7 +31,7 @@ use hayro::{
         color::palette::css::WHITE, peniko::ImageAlphaType,
     },
 };
-use image::{ExtendedColorType, ImageEncoder as _, ImageFormat, codecs::png::PngEncoder};
+use image::{ExtendedColorType, ImageEncoder as _, codecs::png::PngEncoder};
 use koharu_agent::{failed, schema};
 use koharu_scene::{Change, Edit, Hash, Op, PageId};
 use rars::ArchiveReader;
@@ -97,14 +97,19 @@ static METADATA: LazyLock<GlobSet> = LazyLock::new(|| {
     set.build().expect("the patterns are globs")
 });
 
+/// The extensions of the images a page can be, for a file dialog.
+pub(crate) const IMAGE_EXTENSIONS: [&str; 8] =
+    ["png", "apng", "jpg", "jpeg", "jfif", "webp", "avif", "jxl"];
+
 /// Whether a file or an archive member's name is an image a page can be.
-fn raster(name: &Path) -> bool {
-    matches!(
-        ImageFormat::from_path(name),
-        Ok(ImageFormat::Png | ImageFormat::Jpeg | ImageFormat::WebP | ImageFormat::Avif)
-    )
-    // `image` has no format for JPEG XL: its decoder is a hook.
-    || name.extension().is_some_and(|e| e.eq_ignore_ascii_case("jxl"))
+pub(crate) fn raster(name: &Path) -> bool {
+    name.extension()
+        .and_then(|extension| extension.to_str())
+        .is_some_and(|extension| {
+            IMAGE_EXTENSIONS
+                .iter()
+                .any(|accepted| extension.eq_ignore_ascii_case(accepted))
+        })
 }
 
 /// An image's name, its file's without the extension, when it has one, and
@@ -118,7 +123,7 @@ type Reader = fn(&Path) -> anyhow::Result<Vec<NamedImage>>;
 type Members = Vec<(String, Vec<u8>)>;
 
 /// The name a page made from the file at `path` takes.
-fn stem(path: &Path) -> Option<String> {
+pub(crate) fn stem(path: &Path) -> Option<String> {
     Some(path.file_stem()?.to_string_lossy().into_owned())
 }
 
