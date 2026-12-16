@@ -10,9 +10,10 @@ use kurbo::{Affine, BezPath};
 
 use super::{Place, Run};
 use crate::{
-    Content, Created, Error, Layer, LayerId, LayerKind, NewLayer, Offset, Path, Projection, Ref,
-    Result, Transform, Uuid,
+    Content, Created, Error, Layer, LayerId, LayerKind, NewLayer, Offset, Path, Projection, Rect,
+    Ref, Result, Transform, Uuid,
     project::{ids, locked_inside, may_hold},
+    raster,
 };
 
 /// What a patch can't name: what a layer is, what's inside it, and what only
@@ -273,9 +274,82 @@ impl Run<'_, '_> {
         self.put(op, &place, new)
     }
 
-    /// Puts `transform` on a layer's own geometry. Pixels never resample,
-    /// so a picture takes only a whole-pixel translation, and only a text,
-    /// drawn from its glyphs' outlines, takes a perspective.
+    /// Resamples picture `id` through the page-space `map`; gives its new
+    /// offset. `Ok(None)` when the picture paints nothing (nothing to do).
+    pub(super) fn resample_picture(
+        &mut self,
+        op: usize,
+        id: LayerId,
+        map: Projection,
+    ) -> Result<Option<Offset>> {
+        let picture = self
+            .project
+            .picture(id)
+            .ok_or_else(|| Error::invalid(op, format!("layer {id} has no pixels")))?;
+        let tiles = self.picture_tiles(id, picture.format, picture.offset)?;
+        let Some(src) = raster::painted(&tiles.tiles, picture.format) else {
+            return Ok(None);
+        };
+        let pixels = raster::crop(&tiles.tiles, picture.format, src);
+        let out = raster::resample(&pixels, src, picture.format, picture.offset, map)
+            .map_err(|reason| Error::invalid(op, format!("layer {id}: {reason}")))?;
+        self.replace_pixels(
+            id,
+            picture.format,
+            Rect {
+                x: 0,
+                y: 0,
+                width: out.width,
+                height: out.height,
+            },
+            &out.pixels,
+        )?;
+        Ok(Some(out.offset))
+    }
+
+    /// Resamples the direct `Mask` children of the layer at `place` through
+    /// page-space `map`, leaving the holder's own values alone.
+    fn resample_attached_masks(
+        &mut self,
+        op: usize,
+        place: &Place,
+        map: Projection,
+    ) -> Result<()> {
+        let masks: Vec<LayerId> = self
+            .get(place)
+            .children
+            .iter()
+            .filter(|child| matches!(child.content, Content::Mask(_)))
+            .map(|child| child.id)
+            .collect();
+        if masks.is_empty() {
+            return Ok(());
+        }
+        self.unlocked(op, place.id)?;
+        let mut offsets = Vec::with_capacity(masks.len());
+        for &id in &masks {
+            offsets.push((id, self.resample_picture(op, id, map)?));
+        }
+        let holder = self
+            .project
+            .pages
+            .get_mut(&place.page)
+            .expect("an op's page exists")
+            .at_mut(&place.path);
+        for (id, offset) in offsets {
+            let Some(offset) = offset else { continue };
+            if let Some(child) = holder.children.iter_mut().find(|child| child.id == id)
+                && let Content::Mask(mask) = &mut child.content
+            {
+                mask.offset = offset;
+            }
+        }
+        Ok(())
+    }
+
+    /// Puts `transform` on a layer's own geometry. Pixels keep an exact
+    /// whole-pixel translation, and otherwise resample through the map; only
+    /// a text and a picture take a perspective.
     pub(super) fn transform_layer(
         &mut self,
         op: usize,
@@ -302,7 +376,7 @@ impl Run<'_, '_> {
             transform.affine().ok_or_else(|| {
                 Error::invalid(
                     op,
-                    format!("layer {id} isn't a text, so it takes no perspective"),
+                    format!("layer {id} isn't a raster or a text, so it takes no perspective"),
                 )
             })
         };
@@ -320,33 +394,32 @@ impl Run<'_, '_> {
             path.apply_affine(affine);
             *old = Path::try_from(path.to_svg()).expect("kurbo writes path data it reads");
         };
-        let moved = |offset: &mut Offset, affine: Affine| {
-            let [a, b, c, d, x, y] = affine.as_coeffs();
-            let by = |at: i32, by: f64| {
-                let to = f64::from(at) + by;
-                (to.fract() == 0.0 && (f64::from(i32::MIN)..=f64::from(i32::MAX)).contains(&to))
-                    .then_some(to as i32)
-            };
-            let unturned = [a, b, c, d] == [1.0, 0.0, 0.0, 1.0];
-            match (by(offset.x, x), by(offset.y, y)) {
-                (Some(x), Some(y)) if unturned => {
-                    *offset = Offset { x, y };
-                    Ok(())
-                }
+        let shifted = |offset: Offset, by: Offset| -> Result<Offset> {
+            match (offset.x.checked_add(by.x), offset.y.checked_add(by.y)) {
+                (Some(x), Some(y)) => Ok(Offset { x, y }),
                 _ => Err(Error::invalid(
                     op,
-                    format!("layer {id}'s pixels move only by whole pixels"),
+                    format!("layer {id}'s pixels move out of range"),
                 )),
             }
         };
+        let translation = raster::whole_translation(transform);
         let old = self.get(&place).own();
         let mut new = old.clone();
         match &mut new.content {
             Content::Block(block) if block.mask.id == id => {
-                moved(&mut block.mask.content.offset, affine()?)?;
+                if let Some(by) = translation {
+                    block.mask.content.offset = shifted(block.mask.content.offset, by)?;
+                } else if let Some(next) = self.resample_picture(op, id, transform)? {
+                    block.mask.content.offset = next;
+                }
             }
             Content::Block(block) if block.cleanup.id == id => {
-                moved(&mut block.cleanup.content.offset, affine()?)?;
+                if let Some(by) = translation {
+                    block.cleanup.content.offset = shifted(block.cleanup.content.offset, by)?;
+                } else if let Some(next) = self.resample_picture(op, id, transform)? {
+                    block.cleanup.content.offset = next;
+                }
             }
             Content::Block(block) => {
                 let text = block.translation.as_mut().unwrap_or(&mut block.source);
@@ -357,16 +430,32 @@ impl Run<'_, '_> {
             Content::Shape(shape) => reshaped(&mut shape.path, affine()?),
             Content::Panel(panel) => reshaped(&mut panel.outline, affine()?),
             Content::Balloon(balloon) => reshaped(&mut balloon.outline, affine()?),
-            Content::Raster(raster) => moved(&mut raster.offset, affine()?)?,
-            Content::Mask(mask) => moved(&mut mask.offset, affine()?)?,
+            Content::Raster(raster) => {
+                if let Some(by) = translation {
+                    raster.offset = shifted(raster.offset, by)?;
+                } else if let Some(next) = self.resample_picture(op, id, transform)? {
+                    raster.offset = next;
+                }
+            }
+            Content::Mask(mask) => {
+                if let Some(by) = translation {
+                    mask.offset = shifted(mask.offset, by)?;
+                } else if let Some(next) = self.resample_picture(op, id, transform)? {
+                    mask.offset = next;
+                }
+            }
             Content::Group(_) => {
+                affine()?;
                 return Err(Error::invalid(op, "a group has no geometry of its own"));
             }
         }
-        if new == old {
-            return Ok(());
+        if new != old {
+            self.unlocked(op, holder)?;
+            self.put(op, &place, new)?;
         }
-        self.unlocked(op, holder)?;
-        self.put(op, &place, new)
+        if translation.is_none() {
+            self.resample_attached_masks(op, &place, transform)?;
+        }
+        Ok(())
     }
 }

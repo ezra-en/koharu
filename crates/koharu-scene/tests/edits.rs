@@ -838,18 +838,42 @@ fn a_transform_a_layer_cannot_take_changes_nothing() {
     let (_dir, mut session, page) = session();
     let raster = add(&mut session, page, None, json!({"kind": "raster"}));
     let group = add(&mut session, page, None, json!({"kind": "group"}));
-    add(
+    let shape = add(
         &mut session,
         page,
         Some(group),
         json!({"kind": "shape", "path": "M0 0 h4 v4 h-4 Z"}),
     );
-    let before = session.revision();
+    let mut png = Vec::new();
+    image::RgbaImage::from_pixel(2, 2, image::Rgba([0, 255, 0, 255]))
+        .write_to(&mut std::io::Cursor::new(&mut png), image::ImageFormat::Png)
+        .expect("a PNG");
+    let hash = koharu_scene::Hash::of(&png).to_string();
+    apply(&mut session, vec![json!({"op": "add_file", "bytes": png})]).expect("a file");
+    let picture = add(
+        &mut session,
+        page,
+        None,
+        json!({"kind": "image", "file": hash}),
+    );
     let (sin, cos) = 0.1f64.sin_cos();
+    transform_layer(
+        &mut session,
+        raster,
+        json!([[1.0, 0.0, 0.5], [0.0, 1.0, 0.0]]),
+    )
+    .expect("fractional moves resample");
+    transform_layer(
+        &mut session,
+        raster,
+        json!([[cos, -sin, 0.0], [sin, cos, 0.0]]),
+    )
+    .expect("turns resample");
+    let before = session.revision();
     for (layer, transform) in [
-        (raster, json!([[1.0, 0.0, 0.5], [0.0, 1.0, 0.0]])),
-        (raster, json!([[cos, -sin, 0.0], [sin, cos, 0.0]])),
         (group, json!([[1.0, 0.0, 1.0], [0.0, 1.0, 0.0]])),
+        (picture, json!([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.001, 0.0, 1.0]])),
+        (shape, json!([[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.001, 0.0, 1.0]])),
     ] {
         assert!(transform_layer(&mut session, layer, transform).is_err());
         assert_eq!(session.revision(), before);

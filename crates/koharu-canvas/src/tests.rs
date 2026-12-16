@@ -972,6 +972,83 @@ fn brush(diameter: f64, color: [f32; 4]) -> Brush {
     }
 }
 
+/// A 60×40 opaque raster at (50, 50) on a 200×200 page.
+fn solid_raster() -> Vec<Value> {
+    vec![
+        json!({"op": "add_layer", "id": "$raster", "page": "$page", "index": 0, "layer": {
+            "kind": "raster", "offset": {"x": 50, "y": 50},
+        }}),
+        json!({"op": "write_pixels", "layer": "$raster",
+            "rect": {"x": 0, "y": 0, "width": 60, "height": 40}, "pixels": vec![255u8; 60 * 40 * 4]}),
+    ]
+}
+
+#[test]
+fn a_raster_has_handles_and_moves_by_whole_pixels() {
+    let Some(mut fixture) = unscaled_of((200, 200), solid_raster()) else {
+        return;
+    };
+    let raster = layers(&fixture)[0];
+    fixture.canvas.select(vec![raster]);
+    let before = fixture.session.lock().tiles_hash(raster).expect("a hash");
+    let effects = gesture(&mut fixture.canvas, (80.0, 70.0), (83.4, 71.7));
+    assert_eq!(apply(&mut fixture, effects), ["move"]);
+    assert_eq!(layer(&fixture, raster)["offset"], json!({"x": 53, "y": 52}));
+    assert_eq!(
+        fixture.session.lock().tiles_hash(raster).expect("a hash"),
+        before,
+        "a whole-pixel move touches no pixels"
+    );
+}
+
+#[test]
+fn a_raster_resizes_rotates_and_skews() {
+    let Some(mut fixture) = unscaled_of((200, 200), solid_raster()) else {
+        return;
+    };
+    let raster = layers(&fixture)[0];
+    fixture.canvas.select(vec![raster]);
+    let effects = gesture(&mut fixture.canvas, (110.0, 90.0), (130.0, 110.0));
+    assert_eq!(apply(&mut fixture, effects), ["resize"]);
+    assert_eq!(layer(&fixture, raster)["offset"], json!({"x": 50, "y": 50}));
+    assert_eq!(pixel(&fixture, raster, (75, 30)), [255; 4]);
+    assert!(pixel(&fixture, raster, (79, 30))[3] > 0);
+    assert_eq!(pixel(&fixture, raster, (80, 30))[3], 0);
+    assert_eq!(pixel(&fixture, raster, (30, 58)), [255; 4]);
+    assert!(pixel(&fixture, raster, (30, 59))[3] > 0);
+
+    drop(fixture);
+    let Some(mut fixture) = unscaled_of((200, 200), solid_raster()) else {
+        return;
+    };
+    let raster = layers(&fixture)[0];
+    fixture.canvas.select(vec![raster]);
+    // The rotate handle stands 16 pixels above the top's middle at (80, 34).
+    let effects = gesture(&mut fixture.canvas, (80.0, 34.0), (116.0, 70.0));
+    assert_eq!(apply(&mut fixture, effects), ["rotate"]);
+    assert_eq!(layer(&fixture, raster)["offset"], json!({"x": 60, "y": 40}));
+    assert_eq!(pixel(&fixture, raster, (20, 30)), [255; 4]);
+    assert_eq!(pixel(&fixture, raster, (40, 30))[3], 0);
+
+    drop(fixture);
+    let Some(mut fixture) = unscaled_of((200, 200), solid_raster()) else {
+        return;
+    };
+    let raster = layers(&fixture)[0];
+    fixture.canvas.select(vec![raster]);
+    let before = fixture.session.lock().tiles_hash(raster).expect("a hash");
+    let mut effects = fixture
+        .canvas
+        .input(down((70.0, 50.0), CONTROL))
+        .expect("input");
+    effects.extend(fixture.canvas.input(drag(1, (90.0, 50.0))).expect("input"));
+    effects.extend(fixture.canvas.input(up(1, (90.0, 50.0))).expect("input"));
+    assert_eq!(apply(&mut fixture, effects), ["skew"]);
+    assert_ne!(fixture.session.lock().tiles_hash(raster).expect("a hash"), before);
+    assert_eq!(pixel(&fixture, raster, (0, 0))[3], 0);
+    assert!(pixel(&fixture, raster, (0, 39))[3] > 0);
+}
+
 #[test]
 fn a_stroke_paints_a_new_raster_where_it_ran() {
     let Some(mut fixture) = unscaled_of((100, 100), Vec::new()) else {

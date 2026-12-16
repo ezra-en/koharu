@@ -1,6 +1,7 @@
 //! Edits. An edit's ops run in order on a copy of the project, so one that
 //! fails leaves the project as it was.
 
+mod flip;
 mod layers;
 mod pages;
 mod pixels;
@@ -14,7 +15,7 @@ use serde_json::{Map, Value};
 use specta::Type;
 
 use crate::{
-    Background, Content, Created, Error, Hash, Layer, LayerId, NewLayer, PageId, Project,
+    Axis, Background, Content, Created, Error, Hash, Layer, LayerId, NewLayer, PageId, Project,
     Projection, Rect, Ref, Result, Size, Span, Text, Uuid, store::Tx,
 };
 
@@ -125,10 +126,18 @@ pub enum Op {
     /// Transform a layer by a map in page space, by its kind, as
     /// Photoshop's Free Transform does: a text's or an image's `transform`,
     /// a block's translation or, without one, its source, a shape's `path`,
-    /// a panel's or a balloon's `outline`. Only a text takes a perspective.
-    /// A raster, a mask, and a block's `cleanup` or `mask` only move, by
-    /// whole pixels. A group fails.
+    /// a panel's or a balloon's `outline`. A raster, a mask, and a block's
+    /// `cleanup` or `mask` keep a whole-pixel translation as an `offset`
+    /// change and otherwise resample their pixels through the map,
+    /// trimming to their painted bounds. Only a text and those pixel
+    /// layers take a perspective. A group fails.
     TransformLayer { layer: Ref, transform: Projection },
+    /// Mirror a layer about its own bounds' centre: horizontal swaps left and
+    /// right, vertical top and bottom. A raster, a mask, or a block's clean-up or
+    /// mask resamples mirrored; a text's or image's transform, a shape's path, or
+    /// an outline is mirrored in place; a container mirrors its outline and
+    /// everything inside it about the container's bounds with one map.
+    FlipLayer { layer: Ref, axis: Axis },
     /// Replace a text layer's text, or a block's translation. A block without
     /// one gets one with its source's frame, transform, direction, and style.
     /// Styling and ruby on unchanged characters are kept.
@@ -390,6 +399,7 @@ impl Run<'_, '_> {
             Op::TransformLayer { layer, transform } => {
                 self.transform_layer(index, layer, *transform)
             }
+            Op::FlipLayer { layer, axis } => self.flip_layer(index, layer, *axis),
             Op::SetText { layer, text } => self.set_text(index, layer, text),
             Op::SetRichText { layer, spans } => self.set_rich_text(index, layer, spans),
             Op::SetAttribute {

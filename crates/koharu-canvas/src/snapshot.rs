@@ -228,17 +228,17 @@ impl Walk<'_> {
                     .layer(cleanup.id)
                     .and_then(|drawn| drawn.bounds())
                 {
-                    self.controls.push(
-                        Control::new(
-                            cleanup.id,
-                            bounds,
-                            Projection::default(),
-                            Resize::None,
-                            false,
-                            locked || cleanup.locked,
-                        )
-                        .unpicked(),
-                    );
+                    let mut control = Control::new(
+                        cleanup.id,
+                        bounds,
+                        Projection::default(),
+                        Resize::None,
+                        true,
+                        locked || cleanup.locked,
+                    )
+                    .unpicked();
+                    control.pixelated = true;
+                    self.controls.push(control);
                 }
                 match &block.translation {
                     Some(text) => {
@@ -264,7 +264,11 @@ impl Walk<'_> {
                 .frame
                 .layer(id)
                 .and_then(|drawn| drawn.bounds())
-                .map(|bounds| plain(bounds, Projection::default(), Resize::None, false)),
+                .map(|bounds| {
+                    let mut control = plain(bounds, Projection::default(), Resize::All, true);
+                    control.pixelated = true;
+                    control
+                }),
             _ => None,
         };
         self.controls.extend(control);

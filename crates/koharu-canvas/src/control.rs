@@ -99,9 +99,12 @@ pub(crate) struct Control {
     pub picks: bool,
     /// Whether its text runs past its frame, which its outline marks.
     pub overflows: bool,
-    /// Whether Ctrl on a corner distorts it, as only a text can take a
+    /// Whether Ctrl on a corner distorts it, as a text or a raster can take a
     /// perspective.
     pub distorts: bool,
+    /// Whether its pixels move only by whole pixels under a plain move and
+    /// resample under any other map: a raster or a block's clean-up.
+    pub pixelated: bool,
     local: Rect,
     transform: Projection,
     /// Whether all of `local` lies in front of the horizon, as a frame that
@@ -131,6 +134,7 @@ impl Control {
             picks: true,
             overflows: false,
             distorts: false,
+            pixelated: false,
             local,
             transform,
             whole: transform.map_rect(local).is_some(),
@@ -478,6 +482,7 @@ impl Control {
             picks: self.picks,
             overflows: self.overflows,
             distorts: self.distorts,
+            pixelated: self.pixelated,
             ..rebuilt
         }
     }

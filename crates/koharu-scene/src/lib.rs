@@ -11,6 +11,7 @@ mod layer;
 mod migrations;
 mod project;
 mod query;
+mod raster;
 mod session;
 mod store;
 mod text;

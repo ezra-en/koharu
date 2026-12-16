@@ -85,10 +85,12 @@ Each kind is placed the way its PSD record places it [PSD spec]:
   object, as its `nonAffineTransform` corners [PSD spec], never on type, so a
   PSD writes a text in perspective as pixels.
 - Rasters and masks sit at an integer `offset`, as a PSD layer record stores
-  its bounds and Krita stores each layer's `x` and `y` [Krita file]. Moving
-  one changes its offset and never resamples its pixels.
+  its bounds and Krita stores each layer's `x` and `y` [Krita file]. A
+  whole-pixel translation changes only its offset and keeps its pixels exact;
+  any other map resamples them, trimming the picture to its painted bounds and
+  resetting its offset there.
 - A block's mask and clean-up start on the page's own grid, at no offset,
-  because they line up with the background, and move as a raster does.
+  because they line up with the background, and transform as a raster does.
 - Shapes and the outlines of panels and balloons are drawn in page
   coordinates, as PSD stores path points against the document size.
 - Groups have no placement of their own, as PSD groups have none.
@@ -97,11 +99,15 @@ Each kind is placed the way its PSD record places it [PSD spec]:
 Photoshop's Free Transform transforms an image, a shape, or a path by what it
 is [Photoshop transform]: a text's, an image's, or a block's translation's
 `transform` (its source's without one) is multiplied by it, and a shape's path
-or an outline is mapped through it. Only a text takes a perspective, since only
-its glyphs draw from outlines a perspective can bend; anything else fails on
-one. A raster, a mask, and a block's clean-up or mask take only a whole-pixel
-translation, since pixels never resample, and a group fails, having no
-placement to change.
+or an outline is mapped through it. A raster, a mask, and a block's clean-up
+or mask keep a whole-pixel translation as an offset change and otherwise
+resample their pixels in premultiplied-alpha bilinear, as Free Transform bakes
+a pixel layer's warp; they and a text take a perspective, an image, a shape, a
+panel, or a balloon fails on one, and a group fails, having no placement to
+change. `flip_layer` mirrors a layer about its own bounds' centre
+with one page-space map: transforms and paths mirror in place, pixel pictures
+resample, and a panel, a balloon, or a group carries its outline and everything
+inside it through the same map.
 
 ### Text
 

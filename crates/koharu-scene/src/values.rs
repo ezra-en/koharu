@@ -255,7 +255,7 @@ fn canonical(matrix: Matrix3<f64>) -> Matrix3<f64> {
 }
 
 /// Whether `quad` turns the same way at every corner.
-fn convex(quad: [kurbo::Point; 4]) -> bool {
+pub(crate) fn convex(quad: [kurbo::Point; 4]) -> bool {
     let turns = [0, 1, 2, 3].map(|index| {
         let [a, b, c] = [0, 1, 2].map(|step| quad[(index + step) % 4]);
         (b - a).cross(c - b)
@@ -407,6 +407,14 @@ pub enum FillRule {
     #[default]
     NonZero,
     EvenOdd,
+}
+
+/// Which side of a layer a flip mirrors to the other.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize, Type, JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum Axis {
+    Horizontal,
+    Vertical,
 }
 
 #[derive(Clone, Copy, Debug, Default, Eq, PartialEq, Serialize, Deserialize, Type, JsonSchema)]

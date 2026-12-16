@@ -4,9 +4,56 @@
 use std::io::Cursor;
 
 use super::Run;
-use crate::{Error, Hash, LayerId, Rect, Ref, Result, Size, tiles};
+use crate::{
+    Error, Hash, LayerId, Offset, PixelFormat, Rect, Ref, Result, Size, Tiles, tiles,
+};
 
 impl Run<'_, '_> {
+    /// A picture's decoded tiles (incl. its offset), read from the run's tx.
+    pub(super) fn picture_tiles(
+        &self,
+        id: LayerId,
+        format: PixelFormat,
+        offset: Offset,
+    ) -> Result<Tiles> {
+        let stored: Vec<tiles::Stored> = self
+            .project
+            .tiles
+            .get(&id)
+            .into_iter()
+            .flatten()
+            .map(|((x, y), hash)| Ok((*x, *y, self.tx.blob(hash)?)))
+            .collect::<Result<_>>()?;
+        Ok(Tiles {
+            offset,
+            format,
+            tiles: tiles::decode(&stored, format)?,
+        })
+    }
+
+    /// Replaces the whole tile map of picture `id` with `pixels` over `rect`
+    /// (plane coords); encodes and stores new tile blobs, removes the entry
+    /// when nothing is painted.
+    pub(super) fn replace_pixels(
+        &mut self,
+        id: LayerId,
+        format: PixelFormat,
+        rect: Rect,
+        pixels: &[u8],
+    ) -> Result<()> {
+        let mut map = crate::project::TileMap::new();
+        for (x, y, bytes) in tiles::write(&[], format, rect, pixels)? {
+            if let Some(bytes) = bytes {
+                map.insert((x, y), self.tx.put_blob(&bytes)?);
+            }
+        }
+        match map.is_empty() {
+            true => self.project.tiles.remove(&id),
+            false => self.project.tiles.insert(id, map),
+        };
+        Ok(())
+    }
+
     pub(super) fn write_pixels(
         &mut self,
         op: usize,

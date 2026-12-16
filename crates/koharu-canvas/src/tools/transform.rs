@@ -403,10 +403,14 @@ pub(crate) fn snapped(cx: &Context, sample: &Sample) -> Point {
 }
 
 /// The op that carries `control`'s layer along `by`, a page-space map. A
-/// picture, which can't turn, moves by whole pixels, as the scene takes it.
+/// pixel layer moves by whole pixels, as the scene's fast path takes it.
 pub(crate) fn transformed(control: &Control, by: Projection) -> Op {
-    let by = match (control.rotates, by.affine()) {
-        (false, Some(affine)) => Affine::translate(affine.translation().round()).into(),
+    let whole = by.affine().filter(|affine| {
+        let [a, b, c, d, ..] = affine.as_coeffs();
+        [a, b, c, d] == [1.0, 0.0, 0.0, 1.0]
+    });
+    let by = match (control.pixelated, whole) {
+        (true, Some(affine)) => Affine::translate(affine.translation().round()).into(),
         _ => by,
     };
     Op::TransformLayer {
@@ -423,7 +427,7 @@ pub(crate) fn resized(snapshot: &Snapshot, control: &Control, local: Rect) -> Op
     let stretch = map(control.local(), local);
     let layer = Ref::from(control.layer);
     let content = &snapshot.layer(control.layer)?.content;
-    if let Content::Image(_) | Content::Shape(_) = content {
+    if let Content::Image(_) | Content::Shape(_) | Content::Raster(_) = content {
         let page = control.transform() * stretch.into() * control.transform().inverse()?;
         return Some(Op::TransformLayer {
             layer,
