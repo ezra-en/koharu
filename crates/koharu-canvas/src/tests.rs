@@ -225,10 +225,14 @@ fn drag(pointer: u64, to: (f64, f64)) -> PointerEvent {
 }
 
 fn up(pointer: u64, at: (f64, f64)) -> PointerEvent {
+    lifted(pointer, at, Modifiers::default())
+}
+
+fn lifted(pointer: u64, at: (f64, f64), modifiers: Modifiers) -> PointerEvent {
     PointerEvent::Up(PointerButtonEvent {
         button: Some(PointerButton::Primary),
         pointer: mouse(pointer),
-        state: state(at, Modifiers::default()),
+        state: state(at, modifiers),
     })
 }
 
@@ -1158,6 +1162,130 @@ fn a_drawn_box_asks_for_detection_in_it() {
     let drawn = kurbo::Rect::new(20.0, 120.0, 260.0, 140.0);
     assert_eq!(Some(rect), koharu_scene::Rect::covering(drawn, 200, 200));
     assert_eq!(rect.x + rect.width as i32, 200);
+}
+
+/// Alt with the text block tool adds the drawn box itself as an empty block
+/// on release, in the balloon under it, without asking for detection; a click
+/// adds nothing.
+#[test]
+fn an_alt_box_adds_an_empty_block_under_its_balloon_without_detection() {
+    let Some(mut fixture) = unscaled_of(
+        (200, 200),
+        vec![
+            json!({"op": "add_layer", "id": "$panel", "page": "$page", "index": 0,
+                "layer": {"kind": "panel", "outline": "M0 0 H200 V200 H0 Z"}}),
+            json!({"op": "add_layer", "page": "$page", "parent": "$panel", "index": 0,
+                "layer": {"kind": "balloon", "outline": "M10 10 H190 V190 H10 Z"}}),
+        ],
+    ) else {
+        return;
+    };
+    fixture.canvas.set_tool(Tool::Block);
+    let mut effects = fixture
+        .canvas
+        .input(down((30.0, 30.0), Modifiers::ALT))
+        .expect("input");
+    effects.extend(
+        fixture
+            .canvas
+            .input(drag(1, (80.0, 90.0)))
+            .expect("input"),
+    );
+    effects.extend(
+        fixture
+            .canvas
+            .input(lifted(1, (80.0, 90.0), Modifiers::ALT))
+            .expect("input"),
+    );
+    assert!(
+        !effects
+            .iter()
+            .any(|effect| matches!(effect, Effect::Detect { .. })),
+        "{effects:?}"
+    );
+    let [Effect::Edit(edit), Effect::Selection(selected)] = &effects[..] else {
+        panic!("one empty block added: {effects:?}");
+    };
+    assert_eq!(edit.label, "add_block");
+    let [block] = selected[..] else {
+        panic!("one block selected: {selected:?}");
+    };
+    assert_eq!(apply(&mut fixture, effects), ["add_block"]);
+    assert_eq!(fixture.canvas.selection(), [block]);
+    let (parent, balloon) = {
+        let project = fixture.session.lock().project();
+        let page = project.page(fixture.page).expect("the page");
+        (
+            project.parent(block).expect("the block").1.map(|layer| layer.id),
+            page.layers[0].children[0].id,
+        )
+    };
+    assert_eq!(parent, Some(balloon));
+    let value = layer(&fixture, block);
+    assert_eq!(value["kind"], "block");
+    assert_eq!(
+        value["source"]["frame"]["box"]["bounds"],
+        json!({"x": 30.0, "y": 30.0, "width": 50.0, "height": 60.0})
+    );
+    assert_eq!(value["source"]["direction"], "vertical");
+    let mask: LayerId =
+        serde_json::from_value(value["mask"]["id"].clone()).expect("a mask");
+    assert_eq!(grey(&fixture, mask, (30, 30)), 255);
+    assert_eq!(grey(&fixture, mask, (79, 89)), 255);
+    assert_eq!(grey(&fixture, mask, (29, 30)), 0);
+    assert_eq!(grey(&fixture, mask, (80, 90)), 0);
+
+    // A click with Alt adds nothing, as one without Alt asks for nothing.
+    fixture.canvas.set_tool(Tool::Block);
+    let mut effects = fixture
+        .canvas
+        .input(down((100.0, 100.0), Modifiers::ALT))
+        .expect("input");
+    effects.extend(
+        fixture
+            .canvas
+            .input(lifted(1, (100.0, 100.0), Modifiers::ALT))
+            .expect("input"),
+    );
+    assert!(effects.is_empty(), "{effects:?}");
+
+    // With no balloon or panel over the middle, the block goes on the page,
+    // horizontal when it's wider than tall.
+    let Some(mut fixture) = unscaled_of((200, 200), Vec::new()) else {
+        return;
+    };
+    fixture.canvas.set_tool(Tool::Block);
+    let mut effects = fixture
+        .canvas
+        .input(down((20.0, 150.0), Modifiers::ALT))
+        .expect("input");
+    effects.extend(
+        fixture
+            .canvas
+            .input(drag(1, (140.0, 180.0)))
+            .expect("input"),
+    );
+    effects.extend(
+        fixture
+            .canvas
+            .input(lifted(1, (140.0, 180.0), Modifiers::ALT))
+            .expect("input"),
+    );
+    let block = effects
+        .iter()
+        .find_map(|effect| match effect {
+            Effect::Selection(ids) => ids.first().copied(),
+            _ => None,
+        })
+        .expect("the new block");
+    assert_eq!(apply(&mut fixture, effects), ["add_block"]);
+    assert_eq!(layers(&fixture), [block]);
+    let value = layer(&fixture, block);
+    assert_eq!(value["source"]["direction"], "horizontal");
+    assert_eq!(
+        value["source"]["frame"]["box"]["bounds"],
+        json!({"x": 20.0, "y": 150.0, "width": 120.0, "height": 30.0})
+    );
 }
 
 #[test]
@@ -2254,7 +2382,7 @@ fn typed_text(content: Value) -> Vec<Value> {
 }
 
 #[test]
-fn escape_or_an_empty_commit_adds_no_text() {
+fn escape_or_an_empty_point_text_commit_adds_no_text() {
     let Some(mut fixture) = unscaled(Vec::new()) else {
         return;
     };
@@ -2273,6 +2401,34 @@ fn escape_or_an_empty_commit_adds_no_text() {
     let effects = press_key(&mut fixture.canvas, NamedKey::Enter, Code::Enter, CONTROL);
     assert!(apply(&mut fixture, effects).is_empty());
     assert!(layers(&fixture).is_empty());
+}
+
+/// An empty text box stays when typing commits, as its frame and place.
+#[test]
+fn an_empty_text_box_is_added_on_commit() {
+    let Some(mut fixture) = unscaled(Vec::new()) else {
+        return;
+    };
+    fixture.canvas.set_tool(Tool::Text);
+    let effects = gesture(&mut fixture.canvas, (10.0, 10.0), (110.0, 60.0));
+    assert!(apply(&mut fixture, effects).is_empty());
+    assert!(fixture.canvas.is_typing());
+    let effects = press_key(&mut fixture.canvas, NamedKey::Enter, Code::Enter, CONTROL);
+    assert_eq!(apply(&mut fixture, effects), ["add_text"]);
+    let [boxed] = layers(&fixture)[..] else {
+        panic!("one layer");
+    };
+    assert_eq!(fixture.canvas.selection(), [boxed]);
+    let value = layer(&fixture, boxed);
+    assert_eq!(value["content"], json!([]));
+    assert_eq!(
+        value["frame"]["box"]["bounds"],
+        json!({"x": 0.0, "y": 0.0, "width": 100.0, "height": 50.0})
+    );
+    assert_eq!(
+        value["transform"],
+        json!([[1.0, 0.0, 10.0], [0.0, 1.0, 10.0]])
+    );
 }
 
 /// Undo while typing takes back the run of characters typed last at once,

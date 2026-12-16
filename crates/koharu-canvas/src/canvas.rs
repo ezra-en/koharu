@@ -1048,7 +1048,7 @@ impl Canvas {
             return Ok(effects);
         }
         let picked = active.gesture.picked();
-        effects.extend(active.gesture.finish(&cx)?);
+        effects.extend(active.gesture.finish(&cx, sample)?);
         if let Some(anchors) = picked {
             self.selection.set_anchors(anchors);
         }

@@ -812,7 +812,8 @@ impl Typing {
     }
 
     /// The step that keeps what was typed into `page`: none when nothing
-    /// changed, or a new text was left empty.
+    /// changed, or a new point text was left empty. An empty new text box is
+    /// kept, as a drawn box stays until deleted.
     pub fn commit(mut self, page: &Page) -> Vec<Effect> {
         self.settle();
         let edit = |label: &str, ops: Vec<Op>| {
@@ -829,7 +830,10 @@ impl Typing {
             Target::Layer(layer) if self.content != self.original => {
                 vec![edit("set_text", vec![spans(layer, self.content)])]
             }
-            Target::New if !self.content.0.is_empty() => {
+            Target::New
+                if !self.content.0.is_empty()
+                    || matches!(&self.base.frame, TextFrame::Box { .. }) =>
+            {
                 let text = Text {
                     content: self.content,
                     ..self.base
