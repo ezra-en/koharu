@@ -767,8 +767,20 @@
     "openFolder": "Thư mục không gian làm việc",
     "openFolderPlaceholder": "Đường dẫn đến thư mục các chương",
     "previous": "Chương trước",
+    "queueBusy": "Đang có một lượt chạy quy trình khác.",
+    "queueCancel": "Hủy",
+    "queueCancelled": "Đã hủy hàng đợi",
+    "queueDescription": "Koharu sẽ mở lần lượt {{count}} chương và chạy: {{stages}}.",
+    "queueDismiss": "Đóng tóm tắt hàng đợi",
+    "queueDone": "Hàng đợi hoàn tất — {{done}}/{{total}} chương",
+    "queueFailed": "Hàng đợi kết thúc — {{failed}}/{{total}} chương thất bại",
+    "queueNoStages": "Hãy chọn ít nhất một giai đoạn.",
+    "queueProgress": "Chương {{index}} / {{total}} — {{name}}",
+    "queueStart": "Bắt đầu",
+    "queueTitle": "Chạy tất cả chương?",
     "recent": "Không gian làm việc gần đây",
     "removeRecent": "Xóa {{path}} khỏi không gian làm việc gần đây",
+    "runAll": "Chạy tất cả chương",
     "tab": "Không gian làm việc"
   }
 }

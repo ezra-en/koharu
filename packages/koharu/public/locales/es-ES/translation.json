@@ -767,8 +767,20 @@
     "openFolder": "Carpeta del espacio de trabajo",
     "openFolderPlaceholder": "Ruta a una carpeta de capítulos",
     "previous": "Capítulo anterior",
+    "queueBusy": "Ya hay una ejecución de la tubería en curso.",
+    "queueCancel": "Cancelar",
+    "queueCancelled": "Cola cancelada",
+    "queueDescription": "Koharu abrirá cada uno de los {{count}} capítulos en orden y ejecutará: {{stages}}.",
+    "queueDismiss": "Cerrar resumen de la cola",
+    "queueDone": "Cola terminada — {{done}}/{{total}} capítulos",
+    "queueFailed": "Cola finalizada — {{failed}} de {{total}} capítulos fallaron",
+    "queueNoStages": "Selecciona al menos una etapa.",
+    "queueProgress": "Capítulo {{index}} / {{total}} — {{name}}",
+    "queueStart": "Iniciar",
+    "queueTitle": "¿Ejecutar todos los capítulos?",
     "recent": "Espacios de trabajo recientes",
     "removeRecent": "Quitar {{path}} de los espacios de trabajo recientes",
+    "runAll": "Ejecutar todos los capítulos",
     "tab": "Espacios de trabajo"
   }
 }

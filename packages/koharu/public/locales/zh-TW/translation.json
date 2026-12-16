@@ -767,8 +767,20 @@
     "openFolder": "工作區資料夾",
     "openFolderPlaceholder": "章節資料夾的路徑",
     "previous": "上一章節",
+    "queueBusy": "已有處理流程正在執行。",
+    "queueCancel": "取消",
+    "queueCancelled": "佇列已取消",
+    "queueDescription": "Koharu 將依序開啟 {{count}} 個章節並執行：{{stages}}。",
+    "queueDismiss": "關閉佇列摘要",
+    "queueDone": "佇列完成 — {{done}}/{{total}} 個章節",
+    "queueFailed": "佇列結束 — {{total}} 個章節中有 {{failed}} 個失敗",
+    "queueNoStages": "請至少選擇一個階段。",
+    "queueProgress": "章節 {{index}} / {{total}} — {{name}}",
+    "queueStart": "開始",
+    "queueTitle": "執行所有章節？",
     "recent": "最近的工作區",
     "removeRecent": "從最近的工作區中移除 {{path}}",
+    "runAll": "執行所有章節",
     "tab": "工作區"
   }
 }

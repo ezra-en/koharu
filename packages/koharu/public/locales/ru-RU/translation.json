@@ -767,8 +767,20 @@
     "openFolder": "Папка рабочего пространства",
     "openFolderPlaceholder": "Путь к папке с главами",
     "previous": "Предыдущая глава",
+    "queueBusy": "Конвейер уже выполняется.",
+    "queueCancel": "Отмена",
+    "queueCancelled": "Очередь отменена",
+    "queueDescription": "Koharu откроет все главы по порядку ({{count}}) и выполнит: {{stages}}.",
+    "queueDismiss": "Закрыть сводку очереди",
+    "queueDone": "Очередь завершена — {{done}}/{{total}} глав",
+    "queueFailed": "Очередь завершена — {{failed}} из {{total}} глав с ошибкой",
+    "queueNoStages": "Выберите хотя бы один этап.",
+    "queueProgress": "Глава {{index}} / {{total}} — {{name}}",
+    "queueStart": "Начать",
+    "queueTitle": "Запустить все главы?",
     "recent": "Недавние рабочие пространства",
     "removeRecent": "Убрать {{path}} из недавних рабочих пространств",
+    "runAll": "Запустить все главы",
     "tab": "Рабочие пространства"
   }
 }

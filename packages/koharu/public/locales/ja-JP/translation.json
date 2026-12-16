@@ -767,8 +767,20 @@
     "openFolder": "ワークスペースのフォルダー",
     "openFolderPlaceholder": "チャプターのフォルダーへのパス",
     "previous": "前のチャプター",
+    "queueBusy": "パイプラインの実行中です。",
+    "queueCancel": "キャンセル",
+    "queueCancelled": "キューをキャンセルしました",
+    "queueDescription": "{{count}} 個のチャプターを順番に開き、次を実行します: {{stages}}。",
+    "queueDismiss": "キューの概要を閉じる",
+    "queueDone": "キュー完了 — {{done}}/{{total}} チャプター",
+    "queueFailed": "キュー終了 — {{total}} チャプター中 {{failed}} 件失敗",
+    "queueNoStages": "少なくとも 1 つのステージを選択してください。",
+    "queueProgress": "チャプター {{index}} / {{total}} — {{name}}",
+    "queueStart": "開始",
+    "queueTitle": "全チャプターを実行しますか？",
     "recent": "最近のワークスペース",
     "removeRecent": "最近のワークスペースから {{path}} を削除",
+    "runAll": "全チャプターを実行",
     "tab": "ワークスペース"
   }
 }

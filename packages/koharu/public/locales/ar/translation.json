@@ -767,8 +767,20 @@
     "openFolder": "مجلد مساحة العمل",
     "openFolderPlaceholder": "المسار إلى مجلد الفصول",
     "previous": "الفصل السابق",
+    "queueBusy": "هناك تشغيل خط أنابيب قيد التنفيذ بالفعل.",
+    "queueCancel": "إلغاء",
+    "queueCancelled": "أُلغي الطابور",
+    "queueDescription": "سيفتح Koharu كل فصول {{count}} بالترتيب ويشغّل: {{stages}}.",
+    "queueDismiss": "إغلاق ملخص الطابور",
+    "queueDone": "اكتمل الطابور — {{done}}/{{total}} فصلًا",
+    "queueFailed": "انتهى الطابور — فشل {{failed}} من {{total}} فصلًا",
+    "queueNoStages": "اختر مرحلة واحدة على الأقل.",
+    "queueProgress": "الفصل {{index}} / {{total}} — {{name}}",
+    "queueStart": "بدء",
+    "queueTitle": "تشغيل كل الفصول؟",
     "recent": "مساحات العمل الأخيرة",
     "removeRecent": "إزالة {{path}} من مساحات العمل الأخيرة",
+    "runAll": "تشغيل كل الفصول",
     "tab": "مساحات العمل"
   }
 }

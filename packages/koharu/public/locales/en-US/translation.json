@@ -767,8 +767,20 @@
     "openFolder": "Workspace folder",
     "openFolderPlaceholder": "Path to a folder of chapters",
     "previous": "Previous chapter",
+    "queueBusy": "A pipeline run is already in progress.",
+    "queueCancel": "Cancel",
+    "queueCancelled": "Queue cancelled",
+    "queueDescription": "Koharu will open each of the {{count}} chapters in order and run: {{stages}}.",
+    "queueDismiss": "Dismiss queue summary",
+    "queueDone": "Queue done — {{done}}/{{total}} chapters",
+    "queueFailed": "Queue finished — {{failed}} of {{total}} chapters failed",
+    "queueNoStages": "Select at least one stage.",
+    "queueProgress": "Chapter {{index}} / {{total}} — {{name}}",
+    "queueStart": "Start",
+    "queueTitle": "Run all chapters?",
     "recent": "Recent workspaces",
     "removeRecent": "Remove {{path}} from recent workspaces",
+    "runAll": "Run all chapters",
     "tab": "Workspaces"
   }
 }

@@ -767,8 +767,20 @@
     "openFolder": "Pasta do espaço de trabalho",
     "openFolderPlaceholder": "Caminho para uma pasta de capítulos",
     "previous": "Capítulo anterior",
+    "queueBusy": "Já há uma execução do pipeline em andamento.",
+    "queueCancel": "Cancelar",
+    "queueCancelled": "Fila cancelada",
+    "queueDescription": "O Koharu abrirá cada um dos {{count}} capítulos em ordem e executará: {{stages}}.",
+    "queueDismiss": "Fechar resumo da fila",
+    "queueDone": "Fila concluída — {{done}}/{{total}} capítulos",
+    "queueFailed": "Fila finalizada — {{failed}} de {{total}} capítulos falharam",
+    "queueNoStages": "Selecione pelo menos uma etapa.",
+    "queueProgress": "Capítulo {{index}} / {{total}} — {{name}}",
+    "queueStart": "Iniciar",
+    "queueTitle": "Executar todos os capítulos?",
     "recent": "Espaços de trabalho recentes",
     "removeRecent": "Remover {{path}} dos espaços de trabalho recentes",
+    "runAll": "Executar todos os capítulos",
     "tab": "Espaços de trabalho"
   }
 }

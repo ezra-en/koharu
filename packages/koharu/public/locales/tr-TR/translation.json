@@ -767,8 +767,20 @@
     "openFolder": "Çalışma alanı klasörü",
     "openFolderPlaceholder": "Bölüm klasörünün yolu",
     "previous": "Önceki bölüm",
+    "queueBusy": "İşlem hattı zaten çalışıyor.",
+    "queueCancel": "İptal",
+    "queueCancelled": "Kuyruk iptal edildi",
+    "queueDescription": "Koharu {{count}} bölümü sırayla açacak ve şunları çalıştıracak: {{stages}}.",
+    "queueDismiss": "Kuyruk özetini kapat",
+    "queueDone": "Kuyruk tamamlandı — {{done}}/{{total}} bölüm",
+    "queueFailed": "Kuyruk bitti — {{total}} bölümden {{failed}} tanesi başarısız",
+    "queueNoStages": "En az bir aşama seçin.",
+    "queueProgress": "Bölüm {{index}} / {{total}} — {{name}}",
+    "queueStart": "Başlat",
+    "queueTitle": "Tüm bölümler çalıştırılsın mı?",
     "recent": "Son çalışma alanları",
     "removeRecent": "{{path}} öğesini son çalışma alanlarından kaldır",
+    "runAll": "Tüm bölümleri çalıştır",
     "tab": "Çalışma alanları"
   }
 }

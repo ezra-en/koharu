@@ -767,8 +767,20 @@
     "openFolder": "작업 공간 폴더",
     "openFolderPlaceholder": "챕터 폴더의 경로",
     "previous": "이전 챕터",
+    "queueBusy": "이미 파이프라인이 실행 중입니다.",
+    "queueCancel": "취소",
+    "queueCancelled": "대기열이 취소되었습니다",
+    "queueDescription": "Koharu가 {{count}}개 챕터를 순서대로 열고 다음을 실행합니다: {{stages}}.",
+    "queueDismiss": "대기열 요약 닫기",
+    "queueDone": "대기열 완료 — {{done}}/{{total}} 챕터",
+    "queueFailed": "대기열 종료 — {{total}}개 챕터 중 {{failed}}개 실패",
+    "queueNoStages": "단계를 하나 이상 선택하세요.",
+    "queueProgress": "챕터 {{index}} / {{total}} — {{name}}",
+    "queueStart": "시작",
+    "queueTitle": "모든 챕터를 실행할까요?",
     "recent": "최근 작업 공간",
     "removeRecent": "최근 작업 공간에서 {{path}} 제거",
+    "runAll": "모든 챕터 실행",
     "tab": "작업 공간"
   }
 }

@@ -7,6 +7,7 @@ import { useTranslation } from 'react-i18next'
 
 import { ChapterNameDialog } from '@/components/workspace/ChapterNameDialog'
 import { pageKey, projectKey, refresh, useWorkspace, workspaceKey } from '@/lib/queries'
+import { useQueue } from '@/lib/queue'
 import { useKoharuStore } from '@/lib/store'
 import {
   folderName,
@@ -27,6 +28,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@koharu/ui/components/t
 export function Workspaces() {
   const { t } = useTranslation()
   const setReading = useKoharuStore((state) => state.setReading)
+  const queueRunning = useQueue((state) => state.status === 'running')
   const query = useWorkspace()
   const workspace = query.data ?? null
   const [path, setPath] = useState('')
@@ -72,7 +74,11 @@ export function Workspaces() {
     onSuccess: () => refresh(workspaceKey, projectKey, pageKey),
   })
   const busy =
-    openWorkspace.isPending || pickFolder.isPending || opening.isPending || closing.isPending
+    openWorkspace.isPending ||
+    pickFolder.isPending ||
+    opening.isPending ||
+    closing.isPending ||
+    queueRunning
   const openError = openWorkspace.isError ? workspaceError(openWorkspace.error) : browseError
 
   const openFolder = (event: FormEvent) => {
