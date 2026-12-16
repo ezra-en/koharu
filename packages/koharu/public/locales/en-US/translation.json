@@ -730,6 +730,7 @@
     "restore": "Restore"
   },
   "workspace": {
+    "browse": "Browse…",
     "chapter": "Chapter",
     "chapters": "Chapters",
     "close": "Close workspace",

@@ -730,6 +730,7 @@
     "restore": "元のサイズに戻す"
   },
   "workspace": {
+    "browse": "参照…",
     "chapter": "チャプター",
     "chapters": "チャプター",
     "close": "ワークスペースを閉じる",

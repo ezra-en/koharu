@@ -730,6 +730,7 @@
     "restore": "복원"
   },
   "workspace": {
+    "browse": "찾아보기…",
     "chapter": "챕터",
     "chapters": "챕터",
     "close": "작업 공간 닫기",

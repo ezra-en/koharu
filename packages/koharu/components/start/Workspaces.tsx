@@ -32,6 +32,7 @@ export function Workspaces() {
   const [path, setPath] = useState('')
   const [recent, setRecent] = useState<string[]>(() => recentWorkspaces())
   const [creating, setCreating] = useState(false)
+  const [browseError, setBrowseError] = useState<string | null>(null)
 
   const openWorkspace = useMutation({
     mutationFn: (folder: string) => commands.openWorkspace(folder),
@@ -46,6 +47,21 @@ export function Workspaces() {
       setRecent((entries) => (entries.includes(folder) ? forgetWorkspace(folder) : entries))
     },
   })
+  const openPath = (folder: string) => {
+    setBrowseError(null)
+    openWorkspace.mutate(folder)
+  }
+  const pickFolder = useMutation({
+    mutationFn: () => commands.pickWorkspaceFolder(),
+    onMutate: () => {
+      setBrowseError(null)
+      if (openWorkspace.isError) openWorkspace.reset()
+    },
+    onSuccess: (folder) => {
+      if (folder !== null) openPath(folder)
+    },
+    onError: (error) => setBrowseError(workspaceError(error)),
+  })
   const opening = useMutation({
     mutationFn: (name: string) => commands.openWorkspaceChapter(name),
     onMutate: () => setReading(false),
@@ -55,12 +71,14 @@ export function Workspaces() {
     mutationFn: () => commands.closeWorkspace(),
     onSuccess: () => refresh(workspaceKey, projectKey, pageKey),
   })
-  const busy = openWorkspace.isPending || opening.isPending || closing.isPending
+  const busy =
+    openWorkspace.isPending || pickFolder.isPending || opening.isPending || closing.isPending
+  const openError = openWorkspace.isError ? workspaceError(openWorkspace.error) : browseError
 
   const openFolder = (event: FormEvent) => {
     event.preventDefault()
     const folder = path.trim()
-    if (folder && !busy) openWorkspace.mutate(folder)
+    if (folder && !busy) openPath(folder)
   }
 
   return (
@@ -78,20 +96,37 @@ export function Workspaces() {
           <label htmlFor='workspace-folder' className='text-[10px] font-medium text-foreground'>
             {t('workspace.openFolder')}
           </label>
-          <Input
-            id='workspace-folder'
-            value={path}
-            onChange={(event) => {
-              setPath(event.target.value)
-              if (openWorkspace.isError) openWorkspace.reset()
-            }}
-            placeholder={t('workspace.openFolderPlaceholder')}
-            aria-label={t('workspace.openFolder')}
-            autoComplete='off'
-            spellCheck={false}
-            disabled={busy}
-            className='h-9 bg-background text-[11px]'
-          />
+          <div className='flex items-center gap-2'>
+            <Input
+              id='workspace-folder'
+              value={path}
+              onChange={(event) => {
+                setPath(event.target.value)
+                setBrowseError(null)
+                if (openWorkspace.isError) openWorkspace.reset()
+              }}
+              placeholder={t('workspace.openFolderPlaceholder')}
+              aria-label={t('workspace.openFolder')}
+              autoComplete='off'
+              spellCheck={false}
+              disabled={busy}
+              className='h-9 min-w-0 flex-1 bg-background text-[11px]'
+            />
+            <Button
+              type='button'
+              variant='outline'
+              size='sm'
+              className='h-9 shrink-0 gap-1.5 px-2.5 text-[11px]'
+              disabled={busy}
+              aria-busy={pickFolder.isPending}
+              onClick={() => pickFolder.mutate()}
+            >
+              {pickFolder.isPending && (
+                <LoaderCircle className='size-3.5 animate-spin' aria-hidden='true' />
+              )}
+              {t('workspace.browse')}
+            </Button>
+          </div>
           <Button
             type='submit'
             size='sm'
@@ -106,9 +141,9 @@ export function Workspaces() {
             )}
             {t('workspace.open')}
           </Button>
-          {openWorkspace.isError && (
+          {openError !== null && (
             <p role='alert' className='text-[10px] leading-4 wrap-anywhere text-destructive'>
-              {t('workspace.openError')}: {workspaceError(openWorkspace.error)}
+              {t('workspace.openError')}: {openError}
             </p>
           )}
         </form>
@@ -129,7 +164,7 @@ export function Workspaces() {
                     className='flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2 py-1.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset disabled:opacity-50'
                     title={folder}
                     disabled={busy}
-                    onClick={() => openWorkspace.mutate(folder)}
+                    onClick={() => openPath(folder)}
                   >
                     <Folder className='size-3.5 shrink-0 text-muted-foreground' />
                     <span className='min-w-0'>

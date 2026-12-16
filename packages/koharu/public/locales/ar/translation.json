@@ -730,6 +730,7 @@
     "restore": "استعادة"
   },
   "workspace": {
+    "browse": "استعراض…",
     "chapter": "الفصل",
     "chapters": "الفصول",
     "close": "إغلاق مساحة العمل",

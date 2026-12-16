@@ -730,6 +730,7 @@
     "restore": "还原"
   },
   "workspace": {
+    "browse": "浏览…",
     "chapter": "章节",
     "chapters": "章节",
     "close": "关脱工作区",

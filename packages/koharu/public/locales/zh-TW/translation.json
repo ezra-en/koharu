@@ -730,6 +730,7 @@
     "restore": "還原"
   },
   "workspace": {
+    "browse": "瀏覽…",
     "chapter": "章節",
     "chapters": "章節",
     "close": "關閉工作區",
