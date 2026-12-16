@@ -66,6 +66,9 @@ export type Area = {
   pixels: number[]
 }
 
+/**  Which side of a layer a flip mirrors to the other. */
+export type Axis = 'horizontal' | 'vertical'
+
 /**
  *  The API a device computes through, with what a model needs to know of it.
  *  As a `&'static str` it's the name Koharu's native builds give its variant:
@@ -874,11 +877,21 @@ export type Op =
    *  Transform a layer by a map in page space, by its kind, as
    *  Photoshop's Free Transform does: a text's or an image's `transform`,
    *  a block's translation or, without one, its source, a shape's `path`,
-   *  a panel's or a balloon's `outline`. Only a text takes a perspective.
-   *  A raster, a mask, and a block's `cleanup` or `mask` only move, by
-   *  whole pixels. A group fails.
+   *  a panel's or a balloon's `outline`. A raster, a mask, and a block's
+   *  `cleanup` or `mask` keep a whole-pixel translation as an `offset`
+   *  change and otherwise resample their pixels through the map,
+   *  trimming to their painted bounds. Only a text and those pixel
+   *  layers take a perspective. A group fails.
    */
   | { op: 'transform_layer'; layer: Ref; transform: Projection }
+  /**
+   *  Mirror a layer about its own bounds' centre: horizontal swaps left and
+   *  right, vertical top and bottom. A raster, a mask, or a block's clean-up or
+   *  mask resamples mirrored; a text's or image's transform, a shape's path, or
+   *  an outline is mirrored in place; a container mirrors its outline and
+   *  everything inside it about the container's bounds with one map.
+   */
+  | { op: 'flip_layer'; layer: Ref; axis: Axis }
   /**
    *  Replace a text layer's text, or a block's translation. A block without
    *  one gets one with its source's frame, transform, direction, and style.
@@ -1595,6 +1608,11 @@ export const commands = {
   deleteWorkspaceChapter: (name: string) =>
     runner('delete_workspace_chapter', (options) =>
       invoke<null>('delete_workspace_chapter', { name }, options),
+    ),
+  /** Picks a folder to open as a workspace, or `None` when cancelled. */
+  pickWorkspaceFolder: () =>
+    runner('pick_workspace_folder', (options) =>
+      invoke<string | null>('pick_workspace_folder', {}, options),
     ),
   /** The page the canvas shows. */
   getShownPage: () =>

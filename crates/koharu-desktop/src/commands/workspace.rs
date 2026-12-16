@@ -5,7 +5,8 @@ use std::{path::PathBuf, sync::Arc};
 use anyhow::{Context as _, Result};
 use serde::Serialize;
 use specta::Type;
-use tauri::State;
+use tauri::{State, Window};
+use tauri_runtime_cef::CefRuntime;
 
 use super::Result as CommandResult;
 use crate::{
@@ -94,6 +95,18 @@ pub async fn create_workspace_chapter(app: State<'_, Arc<App>>, name: String) ->
         app.open(name, session)
     })
     .await??)
+}
+
+/// Picks a folder to open as a workspace, or `None` when cancelled.
+#[tauri::command]
+#[specta::specta]
+pub async fn pick_workspace_folder(window: Window<CefRuntime>) -> CommandResult<Option<String>> {
+    let picked = rfd::AsyncFileDialog::new()
+        .set_title("Open workspace folder")
+        .set_parent(&window)
+        .pick_folder()
+        .await;
+    Ok(picked.map(|folder| folder.path().to_string_lossy().into_owned()))
 }
 
 /// Deletes a chapter, closing it first if it's the open project.
