@@ -29,6 +29,9 @@ use uuid::Uuid;
 use crate::scan::{PageFile, ScannedChapter, ScannedSeries};
 
 const BRIDGE_VERSION: u32 = 1;
+
+/// The single-page interface served at `/`, `/series/<hex>` and `/chapter/<hex>[/<variant>]`.
+const UI_HTML: &str = include_str!("ui.html");
 const DEFAULT_PORT: u16 = 8787;
 const DEFAULT_HOST: &str = "0.0.0.0";
 
@@ -213,6 +216,13 @@ impl Bridge {
             parts.push(decoded);
         }
         if parts.first().map(String::as_str) != Some("api") {
+            // The interface is static and only reaches data through the authenticated API,
+            // like the extension does; Cloudflare Access guards the host in front of it.
+            let ui = matches!(parts.first().map(String::as_str), None | Some("index.html"))
+                || (parts.len() >= 2 && matches!(parts[0].as_str(), "series" | "chapter"));
+            if ui {
+                return HttpResponse::html(UI_HTML);
+            }
             return HttpResponse::error(404, "not found", &[]);
         }
         if !authorized(&self.token, authorization, query) {
@@ -621,6 +631,28 @@ impl HttpResponse {
             body: bytes,
         }
     }
+
+    fn html(body: &'static str) -> Self {
+        let body = body.as_bytes().to_vec();
+        Self {
+            status: 200,
+            headers: vec![
+                (
+                    "Content-Type".to_owned(),
+                    "text/html; charset=utf-8".to_owned(),
+                ),
+                ("Content-Length".to_owned(), body.len().to_string()),
+                ("Cache-Control".to_owned(), "no-store".to_owned()),
+                ("X-Content-Type-Options".to_owned(), "nosniff".to_owned()),
+                ("Referrer-Policy".to_owned(), "no-referrer".to_owned()),
+                (
+                    "Content-Security-Policy".to_owned(),
+                    "default-src 'none'; img-src 'self' blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'".to_owned(),
+                ),
+            ],
+            body,
+        }
+    }
 }
 
 fn page_response(page: &PageFile) -> HttpResponse {
@@ -968,5 +1000,46 @@ mod tests {
         let response = bridge.handle("GET", "/api/%ZZ", None, Some("Bearer tok"));
         assert_eq!(response.status, 400);
         assert_eq!(response.body, br#"{"error":"bad request"}"#);
+    }
+
+    #[test]
+    fn ui_pages_serve_html_without_bearer() {
+        let tmp = tempfile::tempdir().unwrap();
+        let bridge = Bridge::new(
+            tmp.path().join("root"),
+            "tok".into(),
+            tmp.path().join("cache"),
+        );
+        for path in [
+            "/",
+            "/index.html",
+            "/series/d7789d852b41fff612791838d3c2aac6faee6290",
+            "/chapter/00",
+            "/chapter/00/translated",
+        ] {
+            let response = bridge.handle("GET", path, None, None);
+            assert_eq!(response.status, 200, "{path}");
+            assert!(
+                response
+                    .headers
+                    .contains(&("Content-Type".into(), "text/html; charset=utf-8".into())),
+                "{path}"
+            );
+            let body = String::from_utf8(response.body).unwrap();
+            assert!(body.contains("<title>Koharu bridge</title>"), "{path}");
+        }
+        let head = bridge.handle("HEAD", "/", None, None);
+        assert_eq!(head.status, 200);
+        assert!(
+            head.headers
+                .contains(&("Content-Type".into(), "text/html; charset=utf-8".into()))
+        );
+        let post = bridge.handle("POST", "/", None, None);
+        assert_eq!(post.status, 405);
+        assert_eq!(bridge.handle("GET", "/nope", None, None).status, 404);
+        assert_eq!(
+            bridge.handle("GET", "/api/v1/health", None, None).status,
+            401
+        );
     }
 }
