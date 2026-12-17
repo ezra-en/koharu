@@ -33,6 +33,10 @@ pub struct PageFile {
 pub struct ScannedChapter {
     pub id: String,
     pub title: String,
+    /// English display title for this chapter's translated variant, from the
+    /// series' `chapter-titles.json` keyed by the chapter folder name; the
+    /// original variant keeps `title`.
+    pub translated_title: Option<String>,
     pub number: Option<u64>,
     pub original: Vec<PageFile>,
     pub translated: Vec<PageFile>,
@@ -269,6 +273,22 @@ fn read_series_meta(dir: &Path) -> Option<SeriesMeta> {
     })
 }
 
+fn read_chapter_titles(dir: &Path) -> HashMap<String, String> {
+    let Ok(raw) = fs::read_to_string(dir.join("chapter-titles.json")) else {
+        return HashMap::new();
+    };
+    let raw = raw.strip_prefix('\u{feff}').unwrap_or(&raw);
+    let Ok(Value::Object(map)) = serde_json::from_str::<Value>(raw) else {
+        return HashMap::new();
+    };
+    map.into_iter()
+        .filter_map(|(name, value)| {
+            let title = value.as_str()?.trim();
+            (!title.is_empty()).then(|| (name, title.to_owned()))
+        })
+        .collect()
+}
+
 fn relative_posix(root: &Path, dir: &Path) -> String {
     let relative = dir.strip_prefix(root).unwrap_or(dir);
     relative
@@ -338,6 +358,7 @@ fn build_series(
     };
     let mut originals = collect(&originals_name);
     let mut translated_folders = collect(&translated_name);
+    let translated_titles = read_chapter_titles(dir);
 
     let mut names: HashSet<String> = HashSet::new();
     names.extend(originals.keys().cloned());
@@ -374,6 +395,7 @@ fn build_series(
         chapters.push(ScannedChapter {
             id: chapter_id_for(&id, &name),
             title: name.clone(),
+            translated_title: translated_titles.get(&name).cloned(),
             number: parse_chapter_number(&name),
             original,
             translated,
@@ -539,6 +561,12 @@ mod tests {
             b"canonical",
         );
 
+        // English titles for translated variants are read from the series' sidecar.
+        put(
+            "Artist A (Pixiv)/Series One/chapter-titles.json",
+            br#"{"1 First": "1 First (EN)", "": "", "missing": "2"}"#,
+        );
+
         // Bad metadata falls back, natural order 2 before 10.
         put("Artist B/Series BadJson/series.json", b"{ nope");
         put("Artist B/Series BadJson/originals/2 Two/01.jpg", b"a");
@@ -622,6 +650,8 @@ mod tests {
         assert_eq!(project_chapter.original.len(), 1);
         assert_eq!(project_chapter.translated.len(), 1);
         let first = &one.chapters[0];
+        assert_eq!(first.translated_title.as_deref(), Some("1 First (EN)"));
+        assert_eq!(project_chapter.translated_title, None);
         assert_eq!(
             first
                 .original

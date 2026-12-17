@@ -372,6 +372,10 @@
     nodes.forEach((node) => observer.observe(node))
   }
 
+  function variantTitle(chapter, variant) {
+    return variant === 'translated' && chapter.translatedTitle ? chapter.translatedTitle : chapter.title
+  }
+
   function makeCover(path, big) {
     const wrap = el('div', { class: big ? 'cover cover-lg' : 'cover' }, el('span', { text: big ? '' : '…' }))
     const img = el('img', { alt: '', loading: 'lazy', dataset: { authSrc: path } })
@@ -503,13 +507,13 @@
       const hex = hexEncode(chapter.id)
       const preferred = chapter.hasTranslated && chapter.translatedPages > 0 ? 'translated' : 'original'
       const jp = chapter.originalPages > 0
-        ? link('/chapter/' + hex + '/original', { class: 'badge' }, 'JP · ' + chapter.originalPages)
+        ? link('/chapter/' + hex + '/original', { class: 'badge', title: chapter.title }, 'JP · ' + chapter.originalPages)
         : el('span', { class: 'badge off', text: 'JP · 0' })
       const tl = chapter.translatedPages > 0
-        ? link('/chapter/' + hex + '/translated', { class: 'badge' }, 'TL · ' + chapter.translatedPages)
+        ? link('/chapter/' + hex + '/translated', { class: 'badge', title: variantTitle(chapter, 'translated') }, 'TL · ' + chapter.translatedPages)
         : el('span', { class: 'badge off', text: 'TL · 0' })
       return el('div', { class: 'chapter' },
-        link('/chapter/' + hex + '/' + preferred, { class: 'name', text: chapter.title }),
+        link('/chapter/' + hex + '/' + preferred, { class: 'name', text: variantTitle(chapter, preferred) }),
         el('div', { class: 'badges' }, jp, tl),
       )
     })
@@ -545,7 +549,7 @@
     }
     const head = el('div', {},
       back,
-      el('h1', { text: chapter.title || 'Chapter' }),
+      el('h1', { text: variantTitle(chapter, variant) || 'Chapter' }),
       el('div', { class: 'toolbar', style: 'margin-top:10px;margin-bottom:0' },
         makeToggle('translated', 'Translated', chapter.translatedPages),
         makeToggle('original', 'Original', chapter.originalPages),
