@@ -699,6 +699,11 @@ async fn serve_request(State(bridge): State<Arc<Bridge>>, request: Request) -> R
         .get(header::AUTHORIZATION)
         .and_then(|value| value.to_str().ok())
         .map(str::to_owned);
+    let user_agent = request
+        .headers()
+        .get(header::USER_AGENT)
+        .and_then(|value| value.to_str().ok())
+        .map(str::to_owned);
     let started = Instant::now();
     let as_suffix = query_param(query.as_deref(), "as")
         .map(|value| format!("?as={}", log_as(&value)))
@@ -730,8 +735,13 @@ async fn serve_request(State(bridge): State<Arc<Bridge>>, request: Request) -> R
     };
     let millis = started.elapsed().as_secs_f64() * 1000.0;
     println!(
-        "{} {}{} {} {:.1}ms",
-        method, path, as_suffix, response.status, millis
+        "{} {}{} {} {:.1}ms ua={}",
+        method,
+        path,
+        as_suffix,
+        response.status,
+        millis,
+        user_agent.as_deref().unwrap_or("-")
     );
     to_axum(response, method == "HEAD")
 }
