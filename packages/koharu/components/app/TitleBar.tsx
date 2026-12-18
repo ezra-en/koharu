@@ -245,12 +245,7 @@ export function TitleBar() {
               <MenubarItem
                 disabled={!project || !preferences}
                 onClick={() =>
-                  preferences &&
-                  send(
-                    applyDefaultStyles,
-                    preferences.renderer.styles ?? {},
-                    preferences.renderer.custom_styles ?? [],
-                  )
+                  preferences && send(applyDefaultStyles, preferences.renderer.styles ?? {})
                 }
               >
                 {t('menu.useDefaultStyles')}
@@ -265,7 +260,6 @@ export function TitleBar() {
                     renderer: {
                       ...preferences.renderer,
                       styles: project.meta.styles ?? {},
-                      custom_styles: project.meta.custom_styles ?? [],
                     },
                   })
                 }

@@ -3,10 +3,17 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { TypeBar } from '@/components/editor/TypeBar'
-import { fontsKey, pageKey, preferencesKey, projectKey, queryClient } from '@/lib/queries'
+import { fontsKey, pageKey, preferencesKey, queryClient } from '@/lib/queries'
 import { setStyle } from '@/lib/scene'
 import { useKoharuStore } from '@/lib/store'
-import { commands, type Change, type Layer, type Op, type Value } from '@koharu/ipc/protocol'
+import {
+  commands,
+  type Change,
+  type CustomStyle,
+  type Layer,
+  type Op,
+  type Value,
+} from '@koharu/ipc/protocol'
 
 const bounds = { x: 0, y: 0, width: 80, height: 40 }
 const content = [{ insert: 'Hello' }]
@@ -20,9 +27,9 @@ const changed = {
 } satisfies Change
 
 /** Shows the type bar on `layers`, all selected, and spies on the edits it sends. */
-function showBar(layers: Layer[]) {
+function showBar(layers: Layer[], customStyles: CustomStyle[] = []) {
   queryClient.setQueryData(pageKey, { id: 'p', size: bounds, background: null, layers })
-  queryClient.setQueryData(preferencesKey, { renderer: {} })
+  queryClient.setQueryData(preferencesKey, { renderer: { custom_styles: customStyles } })
   queryClient.setQueryData(fontsKey, [])
   useKoharuStore.setState({ selectedLayers: layers.map(({ id }) => id), selectionBounds: bounds })
   const edit = vi.spyOn(commands, 'edit').mockResolvedValue(changed)
@@ -164,15 +171,7 @@ describe('type bar styles', () => {
       source: { content },
       translation: { content, style: { kernel: 'mincho' } },
     }
-    queryClient.setQueryData(projectKey, {
-      name: 'Book',
-      page: 'p',
-      pages: [],
-      history: { steps: [], current: 0 },
-      meta: { custom_styles: [style] },
-      revisions: {},
-    })
-    const edit = showBar([layer])
+    const edit = showBar([layer], [style])
     fireEvent.click(screen.getByLabelText('Style'))
     const item = await screen.findByRole('menuitemradio', { name: 'Ai' })
     fireEvent.click(item)

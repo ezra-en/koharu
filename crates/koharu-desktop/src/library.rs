@@ -97,21 +97,62 @@ impl Library {
     }
 }
 
-/// The project file at `path`, in any folder.
+/// The project file at `path`, in any folder. Custom styles an older project
+/// kept in its own meta are merged into the shared Preferences library and
+/// stay as the project's fallback, so they can be reused by other projects.
 pub(crate) fn load(path: &Path) -> Result<Session> {
-    Session::open(path, preferred()?)
-        .with_context(|| format!("failed to open {}", path.display()))
+    let session = Session::open(path, preferred()?)
+        .with_context(|| format!("failed to open {}", path.display()))?;
+    migrate_custom_styles(&session)?;
+    Ok(session)
+}
+
+fn migrate_custom_styles(session: &Session) -> Result<()> {
+    let legacy = session.project().meta().custom_styles.clone();
+    if legacy.is_empty() {
+        return Ok(());
+    }
+    let mut config: RendererConfig = koharu_config::get()?;
+    let mut changed = false;
+    for style in &legacy {
+        if config.custom_styles.iter().any(|existing| existing.id == style.id) {
+            continue;
+        }
+        // A global entry of the same name that never got a font takes this
+        // project's full face, replacing its id so texts naming this project's
+        // style resolve through Preferences from now on.
+        if let Some(existing) = config.custom_styles.iter_mut().find(|existing| {
+            existing.name.eq_ignore_ascii_case(&style.name)
+                && existing.face.family.is_none()
+                && style.face.family.is_some()
+        }) {
+            *existing = style.clone();
+            changed = true;
+            continue;
+        }
+        if config
+            .custom_styles
+            .iter()
+            .any(|existing| existing.name.eq_ignore_ascii_case(&style.name))
+        {
+            continue;
+        }
+        config.custom_styles.push(style.clone());
+        changed = true;
+    }
+    if changed {
+        koharu_config::update(|section: &mut RendererConfig| *section = config)?;
+    }
+    Ok(())
 }
 
 /// What a new project holds, and a file from before projects held their own
-/// styles takes: Preferences' styles, as a new InDesign document takes the
-/// styles made with none open.
+/// styles takes: Preferences' kernel styles, as a new InDesign document takes
+/// the styles made with none open. Custom styles stay in Preferences instead
+/// of being copied into each `.khr`: projects reference them by id.
 pub(crate) fn preferred() -> Result<Meta> {
     let config: RendererConfig = koharu_config::get()?;
-    let mut meta = Meta {
-        custom_styles: config.custom_styles,
-        ..Meta::default()
-    };
+    let mut meta = Meta::default();
     for (kernel, faces) in config.styles {
         meta.styles.insert(kernel, faces.into_iter().collect());
     }

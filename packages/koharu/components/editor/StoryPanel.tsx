@@ -31,7 +31,7 @@ import {
   type BlockLayer,
   type TextLayer,
 } from '@/lib/document'
-import { send, usePageStory, useProject, useRomaji } from '@/lib/queries'
+import { send, usePageStory, usePreferences, useProject, useRomaji } from '@/lib/queries'
 import { deleteLayers, setSourceText, setStoryOrder, setText } from '@/lib/scene'
 import { useKoharuStore } from '@/lib/store'
 import { commands, type LayerId, type PageId } from '@koharu/ipc/protocol'
@@ -472,7 +472,8 @@ function StoryText({
   const name = plainText(isBlockLayer(layer) ? (layer.translation ?? layer.source) : layer)
   // That a block is a sound effect, and its style when it isn't antique's, the common case, so a
   // wrong guess stands out; a custom style shows its name instead of the kernel it replaces.
-  const customStyles = useProject().data?.meta.custom_styles
+  // Custom styles are shared through Preferences; a project's own old copy isn't consulted here.
+  const customStyles = usePreferences().data?.renderer.custom_styles
   const customStyle = isBlockLayer(layer)
     ? customStyles?.find((style) => style.id === layer.translation?.style?.custom_style)
     : undefined

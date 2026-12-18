@@ -613,7 +613,7 @@
       "stylesDescription": "A translation takes the style of its source's typeface. A style left at Default takes Antique's font in the same script.",
       "title": "Renderer",
       "customStyles": "Custom styles",
-      "customStylesDescription": "Named font styles new projects start with. File → Use Default Styles adds them to the open project too."
+      "customStylesDescription": "Named font styles shared by every project, such as each character's dialogue. Manage them here or from a text's Style menu."
     }
   },
   "start": {
@@ -697,7 +697,7 @@
     "updateToMatch": "Update {{name}} to match",
     "weight": "{{name}} weight",
     "customStyles": "Custom styles",
-    "customStylesDescription": "Named fonts you can apply to text, such as each character's dialogue.",
+    "customStylesDescription": "Named fonts shared by every project, such as each character's dialogue. Pick one from a text's Style menu.",
     "manageStyles": "Manage styles…",
     "newStyle": "New style",
     "newStyleName": "Style {{number}}",

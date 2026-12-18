@@ -9,6 +9,7 @@ import i18n from './i18n'
 import {
   pageKey,
   pagesKey,
+  preferencesKey,
   projectKey,
   queryClient,
   refresh,
@@ -97,6 +98,9 @@ function receiveProject(name: string | null): void {
     queryClient.setQueryData(pageKey, null)
     void refresh(workspaceKey).catch(() => undefined)
   } else {
+    // Opening an older project may merge its custom styles into Preferences, so the shared
+    // library is read again before the editor's Style menu lists it.
+    if (previous?.name !== name) void refresh(preferencesKey).catch(() => undefined)
     void refresh(projectKey, pageKey, pagesKey, thumbnailKey, workspaceKey).catch(() => undefined)
   }
 }

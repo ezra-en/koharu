@@ -41,15 +41,19 @@ import {
   letteringOf,
   walkLayers,
 } from '@/lib/document'
-import { readPage, send, useFonts, usePage, useProject } from '@/lib/queries'
 import {
-  setCustomStyles,
-  setFit,
-  setStyle,
-  updateCustomStyles,
-  updateLettering,
-  updateStyle,
-} from '@/lib/scene'
+  pagesKey,
+  readPage,
+  refresh,
+  send,
+  thumbnailKey,
+  useFonts,
+  usePage,
+  usePreferences,
+  useProject,
+  useSavePreferences,
+} from '@/lib/queries'
+import { clearStyleOverrides, setFit, setStyle, updateLettering, updateStyle } from '@/lib/scene'
 import { useKeyboard, useShortcut } from '@/lib/shortcuts'
 import { useKoharuStore, type CanvasTool } from '@/lib/store'
 import {
@@ -115,10 +119,12 @@ export function TypeBar() {
   const page = usePage().data
   const selectedIds = useKoharuStore((state) => state.selectedLayers)
   const project = useProject().data
+  const preferences = usePreferences().data
+  const savePreferences = useSavePreferences()
   const styles = project?.meta.styles
   const customStyles = useMemo(
-    () => project?.meta.custom_styles ?? [],
-    [project?.meta.custom_styles],
+    () => preferences?.renderer.custom_styles ?? [],
+    [preferences?.renderer.custom_styles],
   )
   const [managingStyles, setManagingStyles] = useState(false)
   const availableFonts = useFonts().data
@@ -259,6 +265,7 @@ export function TypeBar() {
     const script = scriptOfText(lettering)
     const chars = lettering.style?.chars
     if (custom) {
+      if (!preferences) return
       const next = customStyles.map((style) =>
         style.id === custom.id
           ? {
@@ -271,7 +278,14 @@ export function TypeBar() {
             }
           : style,
       )
-      send(updateCustomStyles, editable, next)
+      void savePreferences
+        .mutateAsync({
+          ...preferences,
+          renderer: { ...preferences.renderer, custom_styles: next },
+        })
+        .then(() => refresh(pagesKey, thumbnailKey))
+        .catch(() => undefined)
+      send(clearStyleOverrides, editable)
       return
     }
     if (!kernel) return
@@ -738,7 +752,12 @@ export function TypeBar() {
           italic: chars.italic ?? face.italic ?? null,
         }}
         onSave={async (next) => {
-          await setCustomStyles(next)
+          if (!preferences) throw new Error('Preferences are not loaded')
+          await savePreferences.mutateAsync({
+            ...preferences,
+            renderer: { ...preferences.renderer, custom_styles: next },
+          })
+          await refresh(pagesKey, thumbnailKey)
         }}
       />
     </>

@@ -1,4 +1,9 @@
-use std::collections::BTreeMap;
+use std::{
+    collections::BTreeMap,
+    path::PathBuf,
+    sync::{Mutex, OnceLock},
+    time::SystemTime,
+};
 
 use koharu_scene::{CustomStyle, Face, Kernel, Script};
 use serde::{Deserialize, Serialize};
@@ -130,6 +135,47 @@ impl Default for RendererConfig {
             custom_styles: Vec::new(),
         }
     }
+}
+
+struct CachedCustomStyles {
+    path: Option<PathBuf>,
+    modified: Option<SystemTime>,
+    len: u64,
+    loaded: bool,
+    styles: Vec<CustomStyle>,
+}
+
+static CUSTOM_STYLES: OnceLock<Mutex<CachedCustomStyles>> = OnceLock::new();
+
+/// A custom style Preferences lists under `id`, for a text that names it:
+/// custom styles are shared by every project rather than owned by one `.khr`.
+/// Cached by `config.toml`'s path, length, and modified time so drawing a page
+/// of custom-styled texts doesn't reparse Preferences for every text.
+pub(crate) fn custom_style(id: &str) -> Option<CustomStyle> {
+    let path = koharu_config::file().ok();
+    let metadata = path.as_ref().and_then(|path| fs_err::metadata(path).ok());
+    let modified = metadata.as_ref().and_then(|metadata| metadata.modified().ok());
+    let len = metadata.as_ref().map_or(0, |metadata| metadata.len());
+    let cache = CUSTOM_STYLES.get_or_init(|| {
+        Mutex::new(CachedCustomStyles {
+            path: None,
+            modified: None,
+            len: 0,
+            loaded: false,
+            styles: Vec::new(),
+        })
+    });
+    let mut cache = cache.lock().unwrap_or_else(|poison| poison.into_inner());
+    if !cache.loaded || cache.path != path || cache.modified != modified || cache.len != len {
+        cache.styles = koharu_config::get::<RendererConfig>()
+            .map(|config| config.custom_styles)
+            .unwrap_or_default();
+        cache.path = path;
+        cache.modified = modified;
+        cache.len = len;
+        cache.loaded = true;
+    }
+    cache.styles.iter().find(|style| style.id == id).cloned()
 }
 
 impl koharu_config::Section for RendererConfig {

@@ -15,7 +15,7 @@ use koharu_agent::{Agent, McpServer, Tools};
 use koharu_canvas::{Canvas, Effect, Facing, Side, Snapshot};
 use koharu_pipeline::{Area, Pipeline, PipelineConfig, Request, RunId, Stage, Target};
 use koharu_renderer::Renderer;
-use koharu_scene::{Change, EXTENSION, Edit, PageId, Session};
+use koharu_scene::{Change, EXTENSION, Edit, PageId, Revision, Session};
 use parking_lot::Mutex;
 use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Manager as _};
@@ -48,6 +48,9 @@ pub struct App {
     handle: OnceLock<AppHandle<CefRuntime>>,
     /// Set once it listens; serves the open project.
     mcp: OnceLock<McpServer>,
+    /// The page and revision last rendered for the canvas, so the relay doesn't
+    /// render the same edit again right after `handle` already showed it.
+    presented: Mutex<Option<(PageId, Revision)>>,
     /// Kept from first use, as X11 serves copied text from the handle that
     /// copied it, and that text goes with the handle unless a clipboard
     /// manager takes it.
@@ -96,6 +99,7 @@ impl App {
             opening: Mutex::new(()),
             handle: OnceLock::new(),
             mcp: OnceLock::new(),
+            presented: Mutex::new(None),
             clipboard: Mutex::new(None),
         }
     }
@@ -277,6 +281,7 @@ impl App {
         };
         self.pipeline.stop();
         self.screen.set_canvas(None);
+        *self.presented.lock() = None;
         if let Some(project) = project {
             self.pipeline.close(project.session.lock().id());
             self.emit(events::PROJECT, None);
@@ -385,7 +390,28 @@ impl App {
                         showing.emit(events::CHANGE, change);
                     }
                     match shown {
-                        Some(shown) if redraw => showing.show(shown),
+                        Some(shown) if redraw => {
+                            // `handle` already rendered the shown page at this
+                            // revision for a local canvas edit; showing it again
+                            // would only render and draw the same page twice.
+                            let up_to_date = match (&shown.1, &shown.2) {
+                                (Some(page), None) => {
+                                    let revision = shown.0.lock().revision();
+                                    showing.presented.lock().as_ref().is_some_and(
+                                        |(presented_page, presented_revision)| {
+                                            presented_page == page
+                                                && presented_revision == &revision
+                                        },
+                                    )
+                                }
+                                _ => false,
+                            };
+                            if up_to_date {
+                                Ok(())
+                            } else {
+                                showing.show(shown)
+                            }
+                        }
                         _ => Ok(()),
                     }
                 })
@@ -448,11 +474,16 @@ impl App {
                         })
                     })
                     .transpose()?;
-                self.screen.show(self.render(&session, page)?, facing);
+                let revision = session.lock().revision();
+                let snapshot = self.render(&session, page)?;
+                self.screen.show(snapshot, facing);
+                *self.presented.lock() = Some((page, revision));
             }
-            None => self
-                .screen
-                .set_canvas(Some(Canvas::new(session, self.renderer.clone()))),
+            None => {
+                *self.presented.lock() = None;
+                self.screen
+                    .set_canvas(Some(Canvas::new(session, self.renderer.clone())));
+            }
         }
         Ok(())
     }
@@ -546,8 +577,12 @@ impl App {
             let project = project.as_ref()?;
             (Arc::clone(&project.session), project.page?)
         };
-        self.render(&session, page)
+        let revision = session.lock().revision();
+        let snapshot = self
+            .render(&session, page)
             .inspect_err(|error| tracing::error!("failed to show a canvas edit: {error:#}"))
-            .ok()
+            .ok()?;
+        *self.presented.lock() = Some((page, revision));
+        Some(snapshot)
     }
 }

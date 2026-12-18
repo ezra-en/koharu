@@ -65,15 +65,19 @@ fn lettered<'t>(project: &Project, text: &'t Text) -> (Cow<'t, Text>, Vec<String
     let script = text_script(text);
     let style = |kernel| script.map_or_else(CharStyle::default, |script| face(kernel, script));
     let antique = style(Kernel::Antique);
-    // A custom style sets the face in place of the kernel's; one the project
-    // no longer lists, as after Use Default Styles or a delete, leaves the
-    // kernel's face to letter it.
+    // A custom style sets the face in place of the kernel's. Preferences
+    // holds the shared library; a project's own copy, from before styles were
+    // shared, is a fallback when Preferences lacks the id. One neither lists,
+    // as after a delete or Use Default Styles, leaves the kernel's face.
     let custom = text.style.custom_style.as_deref().and_then(|id| {
-        project
-            .meta()
-            .custom_styles
-            .iter()
-            .find(|style| style.id == id)
+        crate::config::custom_style(id).or_else(|| {
+            project
+                .meta()
+                .custom_styles
+                .iter()
+                .find(|style| style.id == id)
+                .cloned()
+        })
     });
     let own = custom.map_or_else(
         || {

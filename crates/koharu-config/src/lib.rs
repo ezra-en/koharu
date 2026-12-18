@@ -25,6 +25,11 @@ pub trait Section: Serialize + DeserializeOwned {
     const NAME: &'static str;
 }
 
+/// The `config.toml` file, where the sections are kept.
+pub fn file() -> Result<PathBuf> {
+    Ok(home()?.join("config.toml"))
+}
+
 /// The section as `config.toml` holds it now.
 pub fn get<T: Section>() -> Result<T> {
     read(&home()?.join("config.toml"))
