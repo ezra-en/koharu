@@ -362,6 +362,8 @@ struct ChapterJson {
     title: String,
     #[serde(skip_serializing_if = "Option::is_none")]
     translated_title: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    label: Option<String>,
     number: Option<u64>,
     pages: usize,
     original_pages: usize,
@@ -408,6 +410,7 @@ fn chapter_json(chapter: &ScannedChapter) -> ChapterJson {
         id: chapter.id.clone(),
         title: chapter.title.clone(),
         translated_title: chapter.translated_title.clone(),
+        label: chapter.label.clone(),
         number: chapter.number,
         pages: if original_pages > 0 {
             original_pages

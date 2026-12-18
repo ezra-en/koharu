@@ -550,6 +550,7 @@
     const head = el('div', {},
       back,
       el('h1', { text: variantTitle(chapter, variant) || 'Chapter' }),
+      variant === 'translated' && chapter.label ? el('p', { class: 'sub', text: chapter.label }) : null,
       el('div', { class: 'toolbar', style: 'margin-top:10px;margin-bottom:0' },
         makeToggle('translated', 'Translated', chapter.translatedPages),
         makeToggle('original', 'Original', chapter.originalPages),
