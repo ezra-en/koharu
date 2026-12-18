@@ -24,15 +24,27 @@ struct CacheMeta {
     pages: usize,
 }
 
+/// A chapter whose `.khr` changed since its cached render; a background
+/// worker renders it without holding up any request for the rest of the
+/// library.
+#[derive(Clone, Debug)]
+pub struct RenderJob {
+    pub khr: PathBuf,
+    pub chapter_id: String,
+}
+
 /// Resolves a chapter's translated pages from its `.khr` project: rendered
-/// cache when fresh, a fresh render when readable and changed, or the last
-/// cached render / translated folder when the project can't be opened.
+/// cache when fresh, existing cache / translated folder immediately and a
+/// queued render when changed. A chapter that can't be opened, such as one
+/// open in Koharu, falls back to its cache or folder without affecting any
+/// other chapter.
 pub fn resolve_translated(
     cache_root: &Path,
     khr: &Path,
     chapter_id: &str,
     folder_pages: &[PageFile],
     render: bool,
+    jobs: &mut Vec<RenderJob>,
 ) -> Vec<PageFile> {
     let cache_dir = chapter_cache_dir(cache_root, chapter_id);
     match Session::open(khr, Meta::default()) {
@@ -61,25 +73,13 @@ pub fn resolve_translated(
                 );
                 return cache_pages(&cache_dir, meta.pages);
             }
-            let started = Instant::now();
-            match render_to_cache(&session, &signature, cache_root, &cache_dir) {
-                Ok(pages) => {
-                    println!(
-                        "  rendered: {} ({} page(s), {:.0}ms)",
-                        khr.file_name().unwrap_or_default().to_string_lossy(),
-                        pages,
-                        started.elapsed().as_secs_f64() * 1000.0
-                    );
-                    cache_pages(&cache_dir, pages)
-                }
-                Err(error) => {
-                    eprintln!(
-                        "warning: {}: render failed, using fallback: {error:#}",
-                        khr.display()
-                    );
-                    cached_or_folder(&cache_dir, folder_pages)
-                }
-            }
+            // Serve the last render or folder now; the worker renders this
+            // signature and the next scan after it finishes reports a hit.
+            jobs.push(RenderJob {
+                khr: khr.to_path_buf(),
+                chapter_id: chapter_id.to_owned(),
+            });
+            cached_or_folder(&cache_dir, folder_pages)
         }
         Err(error) => {
             let cached = read_cache(&cache_dir);
@@ -97,6 +97,29 @@ pub fn resolve_translated(
             }
         }
     }
+}
+
+/// Renders `job`'s chapter as it is now and replaces its cached pages,
+/// skipping the render when it already matches the current signature.
+pub fn render_chapter(cache_root: &Path, job: &RenderJob) -> Result<usize> {
+    let session = Session::open(&job.khr, Meta::default())
+        .with_context(|| format!("failed to open {}", job.khr.display()))?;
+    let cache_dir = chapter_cache_dir(cache_root, &job.chapter_id);
+    let signature = project_signature(&session)?;
+    if let Some(meta) = read_cache(&cache_dir)
+        && meta.signature == signature
+    {
+        return Ok(meta.pages);
+    }
+    let started = Instant::now();
+    let pages = render_to_cache(&session, &signature, cache_root, &cache_dir)?;
+    println!(
+        "  rendered: {} ({} page(s), {:.0}ms)",
+        job.khr.file_name().unwrap_or_default().to_string_lossy(),
+        pages,
+        started.elapsed().as_secs_f64() * 1000.0
+    );
+    Ok(pages)
 }
 
 fn cached_or_folder(cache_dir: &Path, folder_pages: &[PageFile]) -> Vec<PageFile> {

@@ -735,7 +735,7 @@ mod tests {
 
         let cache = tmp.path().join("cache");
         let series = scan_library(root, |khr, id, folder| {
-            crate::project::resolve_translated(&cache, khr, id, folder, false)
+            crate::project::resolve_translated(&cache, khr, id, folder, false, &mut Vec::new())
         });
         assert_eq!(series.len(), 1);
         let chapters = &series[0].chapters;

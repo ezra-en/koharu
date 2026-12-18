@@ -6,9 +6,14 @@ mod project;
 mod scan;
 
 use std::{
-    path::PathBuf,
-    sync::{Arc, Mutex},
-    time::Instant,
+    collections::{HashMap, HashSet},
+    path::{Path, PathBuf},
+    sync::{
+        Arc, Mutex,
+        atomic::{AtomicUsize, Ordering},
+        mpsc,
+    },
+    time::{Duration, Instant, SystemTime},
 };
 
 use anyhow::{Context as _, Result};
@@ -170,28 +175,187 @@ fn default_cache_dir() -> Result<PathBuf> {
         .join("bridge-cache"))
 }
 
+#[derive(Clone, PartialEq, Eq)]
+struct Stamp {
+    len: u64,
+    modified: Option<SystemTime>,
+}
+
+fn stamp(path: &Path) -> Option<Stamp> {
+    let metadata = std::fs::metadata(path).ok()?;
+    Some(Stamp {
+        len: metadata.len(),
+        modified: metadata.modified().ok(),
+    })
+}
+
+/// Each chapter's resolved pages keyed by its `.khr` file stamp, so a request
+/// that finds no changed project never reopens SQLite projects or recomputes
+/// their signatures. Invalidated when a background render finishes.
+type Summaries = Arc<Mutex<HashMap<PathBuf, (Stamp, Vec<PageFile>)>>>;
+
+/// Renders changed chapters one at a time off the request path, so a locked
+/// chapter failing or a long render never holds up requests for other
+/// chapters. One job per chapter is queued until its worker finishes.
+struct RenderQueue {
+    tx: mpsc::Sender<project::RenderJob>,
+    pending: Arc<Mutex<HashSet<String>>>,
+}
+
+impl RenderQueue {
+    fn new(cache_dir: PathBuf, summaries: Summaries) -> Self {
+        let (tx, rx) = mpsc::channel::<project::RenderJob>();
+        let pending = Arc::new(Mutex::new(HashSet::new()));
+        let worker_pending = Arc::clone(&pending);
+        std::thread::Builder::new()
+            .name("koharu-bridge-render".into())
+            .spawn(move || {
+                while let Ok(job) = rx.recv() {
+                    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                        project::render_chapter(&cache_dir, &job)
+                    }));
+                    match result {
+                        Ok(Ok(_)) => {}
+                        Ok(Err(error)) => eprintln!(
+                            "warning: {}: background render failed: {error:#}",
+                            job.khr.display()
+                        ),
+                        Err(_) => eprintln!(
+                            "warning: {}: background render panicked",
+                            job.khr.display()
+                        ),
+                    }
+                    summaries
+                        .lock()
+                        .unwrap_or_else(|poison| poison.into_inner())
+                        .remove(&job.khr);
+                    worker_pending
+                        .lock()
+                        .unwrap_or_else(|poison| poison.into_inner())
+                        .remove(&job.chapter_id);
+                }
+            })
+            .expect("the bridge render worker starts");
+        Self { tx, pending }
+    }
+
+    fn enqueue(&self, job: project::RenderJob) {
+        let mut pending = self
+            .pending
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        if !pending.insert(job.chapter_id.clone()) {
+            return;
+        }
+        if let Err(error) = self.tx.send(job) {
+            pending.remove(&error.0.chapter_id);
+        }
+    }
+}
+
+struct CachedScan {
+    at: Instant,
+    series: Vec<ScannedSeries>,
+}
+
+/// Bursts of requests (page listings followed by page images) reuse one scan;
+/// a background render has time to replace a stale cache before the next one.
+const SCAN_TTL: Duration = Duration::from_secs(2);
+
 struct Bridge {
     root: PathBuf,
     token: String,
     cache_dir: PathBuf,
-    render_lock: Mutex<()>,
+    scan_lock: Mutex<()>,
+    scan_cache: Mutex<Option<CachedScan>>,
+    summaries: Summaries,
+    renders: RenderQueue,
+    series_count: AtomicUsize,
 }
 
 impl Bridge {
     fn new(root: PathBuf, token: String, cache_dir: PathBuf) -> Self {
+        let summaries: Summaries = Arc::new(Mutex::new(HashMap::new()));
+        let renders = RenderQueue::new(cache_dir.clone(), Arc::clone(&summaries));
         Self {
             root,
             token,
             cache_dir,
-            render_lock: Mutex::new(()),
+            scan_lock: Mutex::new(()),
+            scan_cache: Mutex::new(None),
+            summaries,
+            renders,
+            series_count: AtomicUsize::new(0),
         }
     }
 
     fn scan(&self, render: bool) -> Vec<ScannedSeries> {
+        let _guard = self
+            .scan_lock
+            .lock()
+            .unwrap_or_else(|poison| poison.into_inner());
+        if render {
+            let cache = self
+                .scan_cache
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner());
+            if let Some(cached) = cache
+                .as_ref()
+                .filter(|cached| cached.at.elapsed() < SCAN_TTL)
+            {
+                return cached.series.clone();
+            }
+        }
         let cache_dir = self.cache_dir.clone();
-        scan::scan_library(&self.root, |khr, chapter_id, folder_pages| {
-            project::resolve_translated(&cache_dir, khr, chapter_id, folder_pages, render)
-        })
+        let summaries = Arc::clone(&self.summaries);
+        let mut jobs = Vec::new();
+        let series = scan::scan_library(&self.root, |khr, chapter_id, folder_pages| {
+            let file_stamp = stamp(khr);
+            if render
+                && let Some(file_stamp) = &file_stamp
+            {
+                let cached = summaries
+                    .lock()
+                    .unwrap_or_else(|poison| poison.into_inner())
+                    .get(khr)
+                    .filter(|(cached_stamp, _)| cached_stamp == file_stamp)
+                    .map(|(_, pages)| pages.clone());
+                if let Some(pages) = cached {
+                    return pages;
+                }
+            }
+            let pages = project::resolve_translated(
+                &cache_dir,
+                khr,
+                chapter_id,
+                folder_pages,
+                render,
+                &mut jobs,
+            );
+            if render
+                && let Some(file_stamp) = file_stamp
+            {
+                summaries
+                    .lock()
+                    .unwrap_or_else(|poison| poison.into_inner())
+                    .insert(khr.to_path_buf(), (file_stamp, pages.clone()));
+            }
+            pages
+        });
+        for job in jobs {
+            self.renders.enqueue(job);
+        }
+        self.series_count.store(series.len(), Ordering::Relaxed);
+        if render {
+            *self
+                .scan_cache
+                .lock()
+                .unwrap_or_else(|poison| poison.into_inner()) = Some(CachedScan {
+                at: Instant::now(),
+                series: series.clone(),
+            });
+        }
+        series
     }
 
     fn handle(
@@ -201,10 +365,6 @@ impl Bridge {
         query: Option<&str>,
         authorization: Option<&str>,
     ) -> HttpResponse {
-        let _guard = self
-            .render_lock
-            .lock()
-            .unwrap_or_else(|poison| poison.into_inner());
         if method != "GET" && method != "HEAD" {
             return HttpResponse::error(405, "method not allowed", &[("Allow", "GET, HEAD")]);
         }
@@ -235,12 +395,11 @@ impl Bridge {
         let v1 = parts.get(1).map(String::as_str) == Some("v1");
 
         if v1 && parts.len() == 3 && parts[2] == "health" {
-            let series = self.scan(true);
             return HttpResponse::json(
                 &HealthJson {
                     ok: true,
                     version: BRIDGE_VERSION,
-                    series: series.len(),
+                    series: self.series_count.load(Ordering::Relaxed),
                 },
                 200,
                 &[],
@@ -930,6 +1089,7 @@ mod tests {
         fs::write(page_dir.join("10.jpg"), b"jpeg").unwrap();
         fs::write(page_dir.join("notes.txt"), b"txt").unwrap();
         let bridge = Bridge::new(root, "tok".into(), tmp.path().join("cache"));
+        bridge.scan(false);
 
         let response = bridge.handle("POST", "/api/v1/library", None, Some("Bearer tok"));
         assert_eq!(response.status, 405);
