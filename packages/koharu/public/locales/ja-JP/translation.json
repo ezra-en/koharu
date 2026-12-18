@@ -64,7 +64,9 @@
     "clearSearch": "検索をクリア",
     "copied": "コピーしました",
     "copy": "コピー",
-    "loading": "読み込み中…"
+    "loading": "読み込み中…",
+    "save": "保存",
+    "saving": "保存中…"
   },
   "errors": {
     "actionFailed": "操作を完了できませんでした",
@@ -609,7 +611,9 @@
       "script": "用字系",
       "styles": "書体",
       "stylesDescription": "訳文は原文の書体を引き継ぎます。既定のままの書体は、同じ用字系のアンチックのフォントを使います。",
-      "title": "レンダラー"
+      "title": "レンダラー",
+      "customStyles": "カスタムスタイル",
+      "customStylesDescription": "新しいプロジェクトが最初から使う名前付きフォントスタイルです。ファイル → 既定のスタイルを使用 で開いているプロジェクトにも追加されます。"
     }
   },
   "start": {
@@ -691,7 +695,18 @@
       "weibei": "魏碑体"
     },
     "updateToMatch": "{{name}}をこのテキストに合わせて更新",
-    "weight": "{{name}}の太さ"
+    "weight": "{{name}}の太さ",
+    "customStyles": "カスタムスタイル",
+    "customStylesDescription": "テキストに適用できる名前付きフォントです。キャラクターごとの台詞などに使えます。",
+    "manageStyles": "スタイルを管理…",
+    "newStyle": "新しいスタイル",
+    "newStyleName": "スタイル {{number}}",
+    "nameLabel": "スタイル名",
+    "namePlaceholder": "例: Ai",
+    "deleteStyle": "{{name}}を削除",
+    "noCustomStyles": "カスタムスタイルはまだありません。キャラクターのフォント用に追加し、テキストのスタイルメニューから選びます。",
+    "nameRequired": "スタイルには名前が必要です。",
+    "unnamed": "無名"
   },
   "tools": {
     "aligned": "調整あり",

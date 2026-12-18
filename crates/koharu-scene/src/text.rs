@@ -140,6 +140,12 @@ pub struct TextStyle {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     #[schemars(skip)]
     pub kernel: Option<Kernel>,
+    /// A custom style's id, from the project's `custom_styles`, whose face
+    /// letters the text in place of its kernel's; missing ids fall back to
+    /// the kernel.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[schemars(skip)]
+    pub custom_style: Option<String>,
 }
 
 /// The kind of face a text is lettered in, as its source's was: one of the
@@ -232,6 +238,19 @@ pub struct Face {
     pub weight: Option<u16>,
     #[serde(default)]
     pub italic: Option<bool>,
+}
+
+/// A named face a text can take in place of its kernel's, such as a
+/// character's dialogue font: the character style sheet a project keeps, in
+/// the order they're listed.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize, Type, JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct CustomStyle {
+    /// Stable across renames; a text names the style by it.
+    pub id: String,
+    pub name: String,
+    #[serde(default)]
+    pub face: Face,
 }
 
 /// Text as spans in order, each with its marks, so no mark can fall outside the

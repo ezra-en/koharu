@@ -64,7 +64,9 @@
     "clearSearch": "Xóa nội dung tìm kiếm",
     "copied": "Đã sao chép",
     "copy": "Sao chép",
-    "loading": "Đang tải…"
+    "loading": "Đang tải…",
+    "save": "Lưu",
+    "saving": "Đang lưu…"
   },
   "errors": {
     "actionFailed": "Không thể hoàn tất thao tác",
@@ -609,7 +611,9 @@
       "script": "Chữ viết",
       "styles": "Phông cho từng kiểu chữ",
       "stylesDescription": "Nếu bản gốc dùng chữ viết tay, Koharu sẽ dùng phông ở dòng “Chữ viết tay” cho bản dịch. Kiểu nào chưa chọn phông sẽ dùng phông ở dòng “Kiểu cơ bản (Antique)” của cùng loại chữ viết.",
-      "title": "Phông chữ cho bản dịch"
+      "title": "Phông chữ cho bản dịch",
+      "customStyles": "Kiểu tùy chỉnh",
+      "customStylesDescription": "Các kiểu phông chữ có tên mà dự án mới bắt đầu với. Tệp → Dùng kiểu mặc định cũng thêm chúng vào dự án đang mở."
     }
   },
   "start": {
@@ -691,7 +695,18 @@
       "weibei": "Chữ khắc bia góc cạnh"
     },
     "updateToMatch": "Cập nhật {{name}} theo định dạng hiện tại",
-    "weight": "Độ đậm của {{name}}"
+    "weight": "Độ đậm của {{name}}",
+    "customStyles": "Kiểu tùy chỉnh",
+    "customStylesDescription": "Phông chữ có tên có thể áp dụng cho văn bản, như lời thoại của từng nhân vật.",
+    "manageStyles": "Quản lý kiểu…",
+    "newStyle": "Kiểu mới",
+    "newStyleName": "Kiểu {{number}}",
+    "nameLabel": "Tên kiểu",
+    "namePlaceholder": "VD: Ai",
+    "deleteStyle": "Xóa {{name}}",
+    "noCustomStyles": "Chưa có kiểu tùy chỉnh nào. Hãy thêm một kiểu cho phông chữ của nhân vật rồi chọn trong menu Kiểu của văn bản.",
+    "nameRequired": "Mỗi kiểu đều cần có tên.",
+    "unnamed": "Chưa đặt tên"
   },
   "tools": {
     "aligned": "Căn theo",

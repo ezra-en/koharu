@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Choice } from '@/components/controls/Choice'
+import { CustomStylesEditor } from '@/components/controls/CustomStylesEditor'
 import { KernelFaces } from '@/components/controls/KernelFaces'
 import { PreferencePage, PreferenceSection } from '@/components/preferences/PreferenceFields'
 import { scriptNames } from '@/lib/i18n'
@@ -114,6 +115,19 @@ export function TypesettingPreferences({
             onChange({ ...value, styles: { ...faces, [kernel]: cells } })
           }}
         />
+      </PreferenceSection>
+      <PreferenceSection
+        title={t('settings.typesetting.customStyles')}
+        description={t('settings.typesetting.customStylesDescription')}
+      >
+        <div className='py-3'>
+          <CustomStylesEditor
+            styles={value.custom_styles ?? []}
+            families={fonts.data ?? []}
+            disabled={fonts.isPending}
+            onChange={(custom_styles) => onChange({ ...value, custom_styles })}
+          />
+        </div>
       </PreferenceSection>
       <AlertDialog open={restoring} onOpenChange={setRestoring}>
         <AlertDialogContent>

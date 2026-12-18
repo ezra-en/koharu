@@ -65,7 +65,29 @@ fn lettered<'t>(project: &Project, text: &'t Text) -> (Cow<'t, Text>, Vec<String
     let script = text_script(text);
     let style = |kernel| script.map_or_else(CharStyle::default, |script| face(kernel, script));
     let antique = style(Kernel::Antique);
-    let own = text.style.kernel.map_or_else(CharStyle::default, style);
+    // A custom style sets the face in place of the kernel's; one the project
+    // no longer lists, as after Use Default Styles or a delete, leaves the
+    // kernel's face to letter it.
+    let custom = text.style.custom_style.as_deref().and_then(|id| {
+        project
+            .meta()
+            .custom_styles
+            .iter()
+            .find(|style| style.id == id)
+    });
+    let own = custom.map_or_else(
+        || {
+            text.style
+                .kernel
+                .map_or_else(CharStyle::default, style)
+        },
+        |style| CharStyle {
+            family: style.face.family.clone(),
+            weight: style.face.weight,
+            italic: style.face.italic,
+            ..CharStyle::default()
+        },
+    );
     let latin = face(Kernel::Antique, script!("Latn"));
     let chars = text.style.chars.or(&own.or(&antique));
     let families = [antique.family, latin.family]

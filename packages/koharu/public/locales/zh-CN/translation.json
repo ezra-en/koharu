@@ -64,7 +64,9 @@
     "clearSearch": "清除搜索",
     "copied": "已复制",
     "copy": "复制",
-    "loading": "正在加载…"
+    "loading": "正在加载…",
+    "save": "保存",
+    "saving": "保存中…"
   },
   "errors": {
     "actionFailed": "无法完成该操作",
@@ -609,7 +611,9 @@
       "script": "书写系统",
       "styles": "书体",
       "stylesDescription": "译文沿用原文的书体。保持默认的书体使用同一书写系统中日漫黑体的字体。",
-      "title": "渲染器"
+      "title": "渲染器",
+      "customStyles": "自定义样式",
+      "customStylesDescription": "新项目开始时使用的命名字体样式。「文件 → 使用默认样式」也会将它们添加到当前打开的项目。"
     }
   },
   "start": {
@@ -691,7 +695,18 @@
       "weibei": "魏碑"
     },
     "updateToMatch": "按此文本更新{{name}}",
-    "weight": "{{name}}字重"
+    "weight": "{{name}}字重",
+    "customStyles": "自定义样式",
+    "customStylesDescription": "可应用到文本的命名字体，例如每个角色的对话。",
+    "manageStyles": "管理样式…",
+    "newStyle": "新建样式",
+    "newStyleName": "样式 {{number}}",
+    "nameLabel": "样式名称",
+    "namePlaceholder": "例如 Ai",
+    "deleteStyle": "删除 {{name}}",
+    "noCustomStyles": "还没有自定义样式。为角色字体添加一个，然后在文本的样式菜单中选择。",
+    "nameRequired": "每个样式都需要名称。",
+    "unnamed": "未命名"
   },
   "tools": {
     "aligned": "对齐",

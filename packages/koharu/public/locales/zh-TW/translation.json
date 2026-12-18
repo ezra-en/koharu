@@ -64,7 +64,9 @@
     "clearSearch": "清除搜尋",
     "copied": "已複製",
     "copy": "複製",
-    "loading": "正在載入…"
+    "loading": "正在載入…",
+    "save": "儲存",
+    "saving": "儲存中…"
   },
   "errors": {
     "actionFailed": "無法完成該操作",
@@ -609,7 +611,9 @@
       "script": "書寫系統",
       "styles": "書體",
       "stylesDescription": "譯文沿用原文的書體。保持預設的書體使用同一書寫系統中日漫黑體的字型。",
-      "title": "渲染器"
+      "title": "渲染器",
+      "customStyles": "自訂樣式",
+      "customStylesDescription": "新專案開始時使用的具名字型樣式。「檔案 → 使用預設樣式」也會將它們加入目前開啟的專案。"
     }
   },
   "start": {
@@ -691,7 +695,18 @@
       "weibei": "魏碑"
     },
     "updateToMatch": "依此文字更新{{name}}",
-    "weight": "{{name}}字重"
+    "weight": "{{name}}字重",
+    "customStyles": "自訂樣式",
+    "customStylesDescription": "可套用到文字上的具名字型，例如每個角色的對話。",
+    "manageStyles": "管理樣式…",
+    "newStyle": "新增樣式",
+    "newStyleName": "樣式 {{number}}",
+    "nameLabel": "樣式名稱",
+    "namePlaceholder": "例如 Ai",
+    "deleteStyle": "刪除 {{name}}",
+    "noCustomStyles": "尚無自訂樣式。為角色字型新增一個，再從文字的樣式選單中選取。",
+    "nameRequired": "每個樣式都需要名稱。",
+    "unnamed": "未命名"
   },
   "tools": {
     "aligned": "對齊",

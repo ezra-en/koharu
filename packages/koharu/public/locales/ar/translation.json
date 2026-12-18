@@ -64,7 +64,9 @@
     "clearSearch": "مسح البحث",
     "copied": "تم النسخ",
     "copy": "نسخ",
-    "loading": "جارٍ التحميل…"
+    "loading": "جارٍ التحميل…",
+    "save": "حفظ",
+    "saving": "جارٍ الحفظ…"
   },
   "errors": {
     "actionFailed": "تعذّر إكمال هذا الإجراء",
@@ -609,7 +611,9 @@
       "script": "نظام الكتابة",
       "styles": "الأنماط",
       "stylesDescription": "تأخذ الترجمة نمط خط النص الأصلي. النمط المتروك على الافتراضي يأخذ خط الأنتيك في نظام الكتابة نفسه.",
-      "title": "محرك العرض"
+      "title": "محرك العرض",
+      "customStyles": "أنماط مخصصة",
+      "customStylesDescription": "أنماط خطوط مسمّاة تبدأ بها المشاريع الجديدة. ملف → استخدام الأنماط الافتراضية يضيفها إلى المشروع المفتوح أيضاً."
     }
   },
   "start": {
@@ -691,7 +695,18 @@
       "weibei": "نقوش وي"
     },
     "updateToMatch": "تحديث {{name}} ليطابق هذا النص",
-    "weight": "سماكة {{name}}"
+    "weight": "سماكة {{name}}",
+    "customStyles": "أنماط مخصصة",
+    "customStylesDescription": "خطوط مسمّاة يمكنك تطبيقها على النص، مثل حوار كل شخصية.",
+    "manageStyles": "إدارة الأنماط…",
+    "newStyle": "نمط جديد",
+    "newStyleName": "نمط {{number}}",
+    "nameLabel": "اسم النمط",
+    "namePlaceholder": "مثل Ai",
+    "deleteStyle": "حذف {{name}}",
+    "noCustomStyles": "لا توجد أنماط مخصصة بعد. أضف نمطاً لخط شخصية، ثم اختره من قائمة النمط.",
+    "nameRequired": "كل نمط يحتاج إلى اسم.",
+    "unnamed": "بلا اسم"
   },
   "tools": {
     "aligned": "محاذاة",

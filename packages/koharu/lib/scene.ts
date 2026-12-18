@@ -5,6 +5,7 @@ import {
   type Axis,
   type Change,
   type CharStyle,
+  type CustomStyle,
   type Face,
   type Kernel,
   type Layer,
@@ -193,12 +194,32 @@ export function updateStyle(
   ])
 }
 
-/** Replaces this project's styles with `styles`, Preferences', as Google Docs' Use my default
- * styles does. */
-export function applyDefaultStyles(styles: Faces): Promise<Change> {
+/** Replaces this project's styles with `styles` and custom styles with `customStyles`,
+ * Preferences', as Google Docs' Use my default styles does. */
+export function applyDefaultStyles(
+  styles: Faces,
+  customStyles: CustomStyle[] = [],
+): Promise<Change> {
   return edit('use_default_styles', [
-    { op: 'update_meta', patch: { styles: null } },
-    { op: 'update_meta', patch: { styles } },
+    { op: 'update_meta', patch: { styles: null, custom_styles: null } },
+    {
+      op: 'update_meta',
+      patch: { styles, ...(customStyles.length > 0 ? { custom_styles: customStyles } : {}) },
+    },
+  ])
+}
+
+/** Saves the project's custom styles, in their listed order. */
+export function setCustomStyles(customStyles: CustomStyle[]): Promise<Change> {
+  return edit('update_style', [{ op: 'update_meta', patch: { custom_styles: customStyles } }])
+}
+
+/** Updates the project's custom styles and clears the font, weight, and italic each layer sets
+ * for itself, as Update `Style` to match does, so they follow the style again. */
+export function updateCustomStyles(layers: Layer[], customStyles: CustomStyle[]): Promise<Change> {
+  return edit('update_style', [
+    { op: 'update_meta', patch: { custom_styles: customStyles } },
+    ...restyled(layers, { chars: { family: null, weight: null, italic: null } }, false),
   ])
 }
 

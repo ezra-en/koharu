@@ -64,7 +64,9 @@
     "clearSearch": "Clear search",
     "copied": "Copied",
     "copy": "Copy",
-    "loading": "Loading…"
+    "loading": "Loading…",
+    "save": "Save",
+    "saving": "Saving…"
   },
   "errors": {
     "actionFailed": "Could not complete that action",
@@ -609,7 +611,9 @@
       "script": "Script",
       "styles": "Styles",
       "stylesDescription": "A translation takes the style of its source's typeface. A style left at Default takes Antique's font in the same script.",
-      "title": "Renderer"
+      "title": "Renderer",
+      "customStyles": "Custom styles",
+      "customStylesDescription": "Named font styles new projects start with. File → Use Default Styles adds them to the open project too."
     }
   },
   "start": {
@@ -691,7 +695,18 @@
       "weibei": "Wei stele"
     },
     "updateToMatch": "Update {{name}} to match",
-    "weight": "{{name}} weight"
+    "weight": "{{name}} weight",
+    "customStyles": "Custom styles",
+    "customStylesDescription": "Named fonts you can apply to text, such as each character's dialogue.",
+    "manageStyles": "Manage styles…",
+    "newStyle": "New style",
+    "newStyleName": "Style {{number}}",
+    "nameLabel": "Style name",
+    "namePlaceholder": "e.g. Ai",
+    "deleteStyle": "Delete {{name}}",
+    "noCustomStyles": "No custom styles yet. Add one for a character's font, then pick it from a text's Style menu.",
+    "nameRequired": "Every style needs a name.",
+    "unnamed": "Unnamed"
   },
   "tools": {
     "aligned": "Aligned",

@@ -296,6 +296,18 @@ export type Created =
   | { kind: 'page'; id: PageId; label: string | null }
   | { kind: 'layer'; id: LayerId; label: string | null }
 
+/**
+ *  A named face a text can take in place of its kernel's, such as a
+ *  character's dialogue font: the character style sheet a project keeps, in
+ *  the order they're listed.
+ */
+export type CustomStyle = {
+  /**  Stable across renames; a text names the style by it. */
+  id: string
+  name: string
+  face?: Face
+}
+
 /**  The detectors, by id in the section and by name. */
 export type Detector = 'koharu-layout-highres'
 
@@ -761,6 +773,11 @@ export type Memory = {
 export type Meta = {
   /**  The faces it sets in place of Preferences', by kernel, then script. */
   styles?: Partial<{ [key in Kernel]: { [key in string]: Face } }>
+  /**
+   *  Named font styles texts may take in place of their kernel's, listed
+   *  in the order the style menus show them.
+   */
+  custom_styles?: CustomStyle[]
 }
 
 /**  A model the translator or the agent can use, as rig's catalog describes it. */
@@ -1194,6 +1211,11 @@ export type RendererConfig = {
    *  code. A project keeps its own from then on.
    */
   styles?: Partial<{ [key in Kernel]: { [key in string]: Face } }>
+  /**
+   *  Named font styles a new project starts with, which File → Use Default
+   *  Styles gives an open project too, such as each character's dialogue.
+   */
+  custom_styles?: CustomStyle[]
 }
 
 export type Result<T, E> = ({ Ok: T } & { Err?: never }) | ({ Err: E } & { Ok?: never })
@@ -1429,6 +1451,12 @@ export type TextStyle = {
    *  context.
    */
   kernel?: Kernel | null
+  /**
+   *  A custom style's id, from the project's `custom_styles`, whose face
+   *  letters the text in place of its kernel's; missing ids fall back to
+   *  the kernel.
+   */
+  custom_style?: string | null
 }
 
 /**
@@ -1767,7 +1795,7 @@ export const commands = {
   /** Whether the Story panel shows, and the text whose entry the pointer is on, which the canvas numbers and outlines. */
   setStory: (story: Story) =>
     runner('set_story', (options) => invoke<null>('set_story', { story }, options)),
-  /** Approximation of Japanese readings as spaced Hepburn romaji. Kana are exact, kanji readings come from IPADIC and can be wrong for names or unusual contexts; Latin text passes through unchanged. */
+  /** Approximation of Japanese readings as spaced Hepburn romaji. Kana are exact, kanji readings come from IPADIC and can be wrong for names or unusual contexts; kanji IPADIC has no reading for at all fall back to a short common-reading table so names like 哀 still come out as romaji. Latin text passes through unchanged. */
   romaji: (text: string) =>
     runner('romaji', (options) => invoke<string>('romaji', { text }, options)),
   /** Whether the page shows its scan alone, as Lightroom's Before view shows a photo without its edits. */

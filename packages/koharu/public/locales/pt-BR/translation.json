@@ -64,7 +64,9 @@
     "clearSearch": "Limpar busca",
     "copied": "Copiado",
     "copy": "Copiar",
-    "loading": "Carregando…"
+    "loading": "Carregando…",
+    "save": "Salvar",
+    "saving": "Salvando…"
   },
   "errors": {
     "actionFailed": "Não foi possível concluir a ação",
@@ -609,7 +611,9 @@
       "script": "Sistema de escrita",
       "styles": "Estilos",
       "stylesDescription": "Uma tradução segue o estilo da fonte do original. Um estilo deixado em Padrão usa a fonte de Antique no mesmo sistema de escrita.",
-      "title": "Renderizador"
+      "title": "Renderizador",
+      "customStyles": "Estilos personalizados",
+      "customStylesDescription": "Estilos de fonte nomeados com que os novos projetos começam. Arquivo → Usar estilos padrão também os adiciona ao projeto aberto."
     }
   },
   "start": {
@@ -691,7 +695,18 @@
       "weibei": "Estela Wei"
     },
     "updateToMatch": "Atualizar {{name}} para corresponder",
-    "weight": "Peso de {{name}}"
+    "weight": "Peso de {{name}}",
+    "customStyles": "Estilos personalizados",
+    "customStylesDescription": "Fontes nomeadas que você pode aplicar ao texto, como o diálogo de cada personagem.",
+    "manageStyles": "Gerenciar estilos…",
+    "newStyle": "Novo estilo",
+    "newStyleName": "Estilo {{number}}",
+    "nameLabel": "Nome do estilo",
+    "namePlaceholder": "ex.: Ai",
+    "deleteStyle": "Excluir {{name}}",
+    "noCustomStyles": "Ainda não há estilos personalizados. Adicione um para a fonte de um personagem e escolha-o no menu Estilo do texto.",
+    "nameRequired": "Todo estilo precisa de um nome.",
+    "unnamed": "Sem nome"
   },
   "tools": {
     "aligned": "Alinhado",

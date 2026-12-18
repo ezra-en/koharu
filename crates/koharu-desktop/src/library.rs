@@ -108,7 +108,10 @@ pub(crate) fn load(path: &Path) -> Result<Session> {
 /// styles made with none open.
 pub(crate) fn preferred() -> Result<Meta> {
     let config: RendererConfig = koharu_config::get()?;
-    let mut meta = Meta::default();
+    let mut meta = Meta {
+        custom_styles: config.custom_styles,
+        ..Meta::default()
+    };
     for (kernel, faces) in config.styles {
         meta.styles.insert(kernel, faces.into_iter().collect());
     }

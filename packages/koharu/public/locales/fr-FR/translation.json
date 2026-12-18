@@ -64,7 +64,9 @@
     "clearSearch": "Effacer la recherche",
     "copied": "Copié",
     "copy": "Copier",
-    "loading": "Chargement…"
+    "loading": "Chargement…",
+    "save": "Enregistrer",
+    "saving": "Enregistrement…"
   },
   "errors": {
     "actionFailed": "Impossible de terminer cette action",
@@ -609,7 +611,9 @@
       "script": "Écriture",
       "styles": "Styles",
       "stylesDescription": "Une traduction prend le style de la police de son original. Un style laissé Par défaut prend la police d’Antique dans la même écriture.",
-      "title": "Moteur de rendu"
+      "title": "Moteur de rendu",
+      "customStyles": "Styles personnalisés",
+      "customStylesDescription": "Styles de police nommés que les nouveaux projets reprennent. Fichier → Utiliser les styles par défaut les ajoute aussi au projet ouvert."
     }
   },
   "start": {
@@ -691,7 +695,18 @@
       "weibei": "Stèle des Wei"
     },
     "updateToMatch": "Mettre à jour {{name}} d’après ce texte",
-    "weight": "Graisse de {{name}}"
+    "weight": "Graisse de {{name}}",
+    "customStyles": "Styles personnalisés",
+    "customStylesDescription": "Polices nommées applicables au texte, comme le dialogue de chaque personnage.",
+    "manageStyles": "Gérer les styles…",
+    "newStyle": "Nouveau style",
+    "newStyleName": "Style {{number}}",
+    "nameLabel": "Nom du style",
+    "namePlaceholder": "ex. Ai",
+    "deleteStyle": "Supprimer {{name}}",
+    "noCustomStyles": "Aucun style personnalisé. Ajoutez-en un pour la police d’un personnage, puis choisissez-le dans le menu Style d’un texte.",
+    "nameRequired": "Chaque style doit avoir un nom.",
+    "unnamed": "Sans nom"
   },
   "tools": {
     "aligned": "Aligné",

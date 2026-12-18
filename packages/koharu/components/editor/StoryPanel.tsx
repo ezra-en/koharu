@@ -470,13 +470,21 @@ function StoryText({
   })
 
   const name = plainText(isBlockLayer(layer) ? (layer.translation ?? layer.source) : layer)
-  // That a block is a sound effect, and its kernel when it isn't antique, the common case, so a
-  // wrong guess stands out.
+  // That a block is a sound effect, and its style when it isn't antique's, the common case, so a
+  // wrong guess stands out; a custom style shows its name instead of the kernel it replaces.
+  const customStyles = useProject().data?.meta.custom_styles
+  const customStyle = isBlockLayer(layer)
+    ? customStyles?.find((style) => style.id === layer.translation?.style?.custom_style)
+    : undefined
   const kernel = isBlockLayer(layer) ? layer.translation?.style?.kernel : undefined
   const kind =
     [
       isBlockLayer(layer) && layer.role === 'sfx' ? t('story.sfx') : null,
-      kernel && kernel !== 'antique' ? t(`styles.kernels.${kernel}`) : null,
+      customStyle
+        ? customStyle.name || t('styles.unnamed')
+        : kernel && kernel !== 'antique'
+          ? t(`styles.kernels.${kernel}`)
+          : null,
     ]
       .filter(Boolean)
       .join(' · ') || null

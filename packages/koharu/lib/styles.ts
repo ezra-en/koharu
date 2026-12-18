@@ -1,6 +1,6 @@
 import { plainText } from '@/lib/document'
 import { TARGET_LANGUAGES } from '@/lib/translation'
-import type { Face, FontFace, FontFamily, Kernel, Text } from '@koharu/ipc/protocol'
+import type { CustomStyle, Face, FontFace, FontFamily, Kernel, Text } from '@koharu/ipc/protocol'
 
 /** The kernels by group, as the scene groups faces of one look, in its order, each group's first
  * naming it: Settings lists a group's kernels together. */
@@ -79,9 +79,27 @@ export function scriptOfText(text: Text): string {
   return scriptOf(text.language ?? 'und', plainText(text))
 }
 
-/** The face `text` draws in where its own style sets nothing, from its project's `styles`. */
-export function faceOf(text: Text, styles: Faces | undefined): Face {
-  return faceIn(scriptOfText(text), text.style?.kernel, styles)
+/** The custom style `text` names, when its project still lists it. */
+export function customStyleOf(
+  text: Text,
+  customStyles: readonly CustomStyle[] | undefined,
+): CustomStyle | undefined {
+  const id = text.style?.custom_style
+  return id == null ? undefined : customStyles?.find((style) => style.id === id)
+}
+
+/** The face `text` draws in where its own style sets nothing, from its project's `styles` and
+ * custom styles; a custom style it names sets its font in place of its kernel's. */
+export function faceOf(
+  text: Text,
+  styles: Faces | undefined,
+  customStyles?: readonly CustomStyle[],
+): Face {
+  const script = scriptOfText(text)
+  const custom = customStyleOf(text, customStyles)
+  return custom
+    ? or(custom.face, cellOf('antique', script, styles))
+    : faceIn(script, text.style?.kernel, styles)
 }
 
 /** The weight bold starts from, as the renderer counts it, and the one it sets. */

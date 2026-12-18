@@ -19,16 +19,21 @@ use ui_events::keyboard::Modifiers;
 /// Rotate View to 15° steps.
 pub(crate) const TURN: f64 = PI / 12.0;
 
-/// A new layer of `content` at the top of `page`, under an id the canvas
-/// picks, so it can select the layer with the edit that makes it, as Photoshop
-/// and Clip Studio Paint select a layer they make.
+/// A new layer of `content`: a raster goes just above the page's other rasters and under its
+/// other layers, while anything else goes at the top, all under an id the canvas picks so it can
+/// select the layer with the edit that makes it, as Photoshop and Clip Studio Paint select a
+/// layer they make.
 pub(crate) fn added(page: &Page, content: Content) -> (LayerId, Op) {
     let id = LayerId(Uuid::now_v7());
+    let index = match content {
+        Content::Raster(_) => page.raster_layer_index(),
+        _ => page.layers.len(),
+    };
     let op = Op::AddLayer {
         id: Some(Ref::from(id)),
         page: Ref::from(page.id),
         parent: None,
-        index: page.layers.len(),
+        index,
         layer: Box::new(NewLayer {
             name: String::new(),
             visible: true,

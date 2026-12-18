@@ -64,7 +64,9 @@
     "clearSearch": "Aramayı temizle",
     "copied": "Kopyalandı",
     "copy": "Kopyala",
-    "loading": "Yükleniyor…"
+    "loading": "Yükleniyor…",
+    "save": "Kaydet",
+    "saving": "Kaydediliyor…"
   },
   "errors": {
     "actionFailed": "İşlem tamamlanamadı",
@@ -609,7 +611,9 @@
       "script": "Yazı sistemi",
       "styles": "Stiller",
       "stylesDescription": "Bir çeviri, kaynağının yazı tipinin stilini alır. Varsayılan bırakılan bir stil, aynı yazı sistemindeki Antika'nın yazı tipini alır.",
-      "title": "Oluşturucu"
+      "title": "Oluşturucu",
+      "customStyles": "Özel stiller",
+      "customStylesDescription": "Yeni projelerin başlayacağı adlandırılmış yazı tipi stilleri. Dosya → Varsayılan stilleri kullan, bunları açık projeye de ekler."
     }
   },
   "start": {
@@ -691,7 +695,18 @@
       "weibei": "Wei steli"
     },
     "updateToMatch": "{{name}} stilini bu metne göre güncelle",
-    "weight": "{{name}} kalınlığı"
+    "weight": "{{name}} kalınlığı",
+    "customStyles": "Özel stiller",
+    "customStylesDescription": "Metne uygulanabilen adlandırılmış yazı tipleri; örneğin her karakterin diyalogları.",
+    "manageStyles": "Stilleri yönet…",
+    "newStyle": "Yeni stil",
+    "newStyleName": "Stil {{number}}",
+    "nameLabel": "Stil adı",
+    "namePlaceholder": "ör. Ai",
+    "deleteStyle": "{{name}} stilini sil",
+    "noCustomStyles": "Henüz özel stil yok. Bir karakterin yazı tipi için ekleyin, sonra metnin Stil menüsünden seçin.",
+    "nameRequired": "Her stilin bir adı olmalı.",
+    "unnamed": "Adsız"
   },
   "tools": {
     "aligned": "Hizalanmış",

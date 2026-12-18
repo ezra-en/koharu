@@ -9,6 +9,7 @@ import {
   ChevronDown,
   Italic,
   Pilcrow,
+  Plus,
   RefreshCw,
   RemoveFormatting,
   Type,
@@ -30,6 +31,7 @@ import { ColorWell } from '@/components/controls/ColorWell'
 import { FontPicker } from '@/components/controls/FontPicker'
 import { RubyField } from '@/components/controls/RubyField'
 import { ContextBar } from '@/components/editor/ContextBar'
+import { CustomStylesDialog } from '@/components/editor/CustomStylesDialog'
 import { toHex, toRgba } from '@/lib/color'
 import {
   expandLayerSelection,
@@ -40,7 +42,14 @@ import {
   walkLayers,
 } from '@/lib/document'
 import { readPage, send, useFonts, usePage, useProject } from '@/lib/queries'
-import { setFit, setStyle, updateLettering, updateStyle } from '@/lib/scene'
+import {
+  setCustomStyles,
+  setFit,
+  setStyle,
+  updateCustomStyles,
+  updateLettering,
+  updateStyle,
+} from '@/lib/scene'
 import { useKeyboard, useShortcut } from '@/lib/shortcuts'
 import { useKoharuStore, type CanvasTool } from '@/lib/store'
 import {
@@ -48,6 +57,7 @@ import {
   KERNELS,
   SEMIBOLD,
   cellOf,
+  customStyleOf,
   faceIn,
   faceOf,
   heaviest,
@@ -104,7 +114,13 @@ export function TypeBar() {
   const tool = useKoharuStore((state) => state.tool)
   const page = usePage().data
   const selectedIds = useKoharuStore((state) => state.selectedLayers)
-  const styles = useProject().data?.meta.styles
+  const project = useProject().data
+  const styles = project?.meta.styles
+  const customStyles = useMemo(
+    () => project?.meta.custom_styles ?? [],
+    [project?.meta.custom_styles],
+  )
+  const [managingStyles, setManagingStyles] = useState(false)
   const availableFonts = useFonts().data
   const placed = useMemo(() => {
     if (!page) return []
@@ -125,8 +141,8 @@ export function TypeBar() {
   // What the first text's kernel gives it where its own style sets nothing; a new text being typed
   // has no language yet, which reads as Latin.
   const face = useMemo(
-    () => (lettering ? faceOf(lettering, styles) : faceIn('Latn', null, styles)),
-    [lettering, styles],
+    () => (lettering ? faceOf(lettering, styles, customStyles) : faceIn('Latn', null, styles)),
+    [lettering, styles, customStyles],
   )
   const defaultFont = face.family ?? FALLBACK_FONT
   const typing = useKoharuStore((state) => state.typing)
@@ -216,12 +232,20 @@ export function TypeBar() {
     selectionBounds && (targets.length > 0 || typing) && TOOLS.includes(tool)
       ? selectionBounds
       : null
-  // A text's kernel shows `+` while its own values or marks set what its kernel's face does, as
-  // Photoshop marks a character style with overrides. A text with no kernel is antique's.
-  const kernels = new Set(
-    targets.map((layer): Kernel => letteringOf(layer)?.style?.kernel ?? 'antique'),
+  // Each target's style: a custom style's id, or its kernel; mixed selections have none.
+  const styleKeys = new Set(
+    targets.map((layer) => {
+      const text = letteringOf(layer)
+      const custom = text ? customStyleOf(text, customStyles) : undefined
+      return custom ? `custom:${custom.id}` : `kernel:${text?.style?.kernel ?? 'antique'}`
+    }),
   )
-  const kernel = kernels.size === 1 ? [...kernels][0] : undefined
+  const styleKey = styleKeys.size === 1 ? [...styleKeys][0] : undefined
+  const custom = styleKey?.startsWith('custom:')
+    ? customStyles.find((style) => `custom:${style.id}` === styleKey)
+    : undefined
+  const kernel = styleKey && !custom ? (styleKey.slice('kernel:'.length) as Kernel) : undefined
+  const styleName = custom ? custom.name : kernel ? t(`styles.kernels.${kernel}`) : ''
   const own = (style: CharStyle | null | undefined) =>
     style?.family != null || style?.weight != null || style?.italic != null
   const overridden = targets.some((layer) => {
@@ -231,10 +255,27 @@ export function TypeBar() {
   /** Redefines the first text's style from its own values, as Google Docs' Update 'Heading 1' to
    * match does, which every text of that style then takes. */
   const updateToMatch = () => {
-    if (!lettering || !kernel) return
+    if (!lettering || !styleKey) return
     const script = scriptOfText(lettering)
-    const style = cellOf(kernel, script, styles)
     const chars = lettering.style?.chars
+    if (custom) {
+      const next = customStyles.map((style) =>
+        style.id === custom.id
+          ? {
+              ...style,
+              face: {
+                family: chars?.family ?? style.face?.family ?? null,
+                weight: chars?.weight ?? style.face?.weight ?? null,
+                italic: chars?.italic ?? style.face?.italic ?? null,
+              },
+            }
+          : style,
+      )
+      send(updateCustomStyles, editable, next)
+      return
+    }
+    if (!kernel) return
+    const style = cellOf(kernel, script, styles)
     send(updateStyle, editable, kernel, script, {
       family: chars?.family ?? style?.family ?? null,
       weight: chars?.weight ?? style?.weight ?? null,
@@ -303,354 +344,404 @@ export function TypeBar() {
   const toggle =
     'h-full min-w-0 px-0 text-muted-foreground data-[pressed]:bg-primary data-[pressed]:text-primary-foreground data-[pressed]:hover:bg-primary/90'
   return (
-    // Every menu's arrow a size down from a field's, over the controls' own, as the bar is compact.
-    <ContextBar
-      bounds={shown}
-      aria-label={t('inspector.type')}
-      data-testid='type-bar'
-      aria-disabled={locked}
-      inert={locked}
-      className={cn(
-        'flex-col items-stretch gap-1.5 [&_.lucide-chevron-down]:size-2.5!',
-        locked && '*:opacity-50',
-      )}
-    >
-      <div className='flex gap-1.5'>
-        {/* The style, as Google Docs' style menu: pick one, or redefine it from this text, or clear
+    <>
+      {/* Every menu's arrow a size down from a field's, over the controls' own, as the bar is compact. */}
+      <ContextBar
+        bounds={shown}
+        aria-label={t('inspector.type')}
+        data-testid='type-bar'
+        aria-disabled={locked}
+        inert={locked}
+        className={cn(
+          'flex-col items-stretch gap-1.5 [&_.lucide-chevron-down]:size-2.5!',
+          locked && '*:opacity-50',
+        )}
+      >
+        <div className='flex gap-1.5'>
+          {/* The style, as Google Docs' style menu: pick one, or redefine it from this text, or clear
         what this text sets apart from it. */}
-        <DropdownMenu>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <DropdownMenuTrigger
-                  aria-label={t('styles.kernel')}
-                  className='flex h-6 w-26 shrink-0 items-center justify-between gap-1 rounded-md border border-input bg-background pr-1.5 pl-1 text-[11px] outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50'
-                />
-              }
-            >
-              {/* A pilcrow on a tile, as the script menu in Settings shows a script's letters, so
-                the style reads apart from the face's menus beside it. */}
-              <span className='flex min-w-0 items-center gap-1'>
-                <span className='grid size-4 shrink-0 place-items-center rounded-xs bg-primary/10 text-primary'>
-                  <Pilcrow className='size-2.5' />
-                </span>
-                <span className='truncate'>
-                  {kernel ? `${t(`styles.kernels.${kernel}`)}${overridden ? '+' : ''}` : ''}
-                </span>
-              </span>
-              <ChevronDown className='size-3 shrink-0 text-muted-foreground' />
-            </TooltipTrigger>
-            <TooltipContent>{t('styles.kernel')}</TooltipContent>
-          </Tooltip>
-          {/* As wide as its trigger, wider only for a label that needs it, as the weight's list. */}
-          <DropdownMenuContent align='start' className={`min-w-fit ${gutter}`}>
-            {/* Above the styles, which scroll in a list of their own below, so its scrollbar runs
-              beside them alone; always there, dimmed while the text sets nothing of its own, as a
-              menu shows a command it can't run, so they're found before they're needed. */}
-            {kernel && (
-              <>
-                <DropdownMenuItem
-                  className='text-[11px]'
-                  disabled={!own(lettering?.style?.chars)}
-                  onClick={updateToMatch}
-                >
-                  <RefreshCw className='size-3 text-muted-foreground' />
-                  {t('styles.updateToMatch', { name: t(`styles.kernels.${kernel}`) })}
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  className='text-[11px]'
-                  disabled={!overridden}
-                  onClick={() => apply({ chars: { family: null, weight: null, italic: null } })}
-                >
-                  {/* Clear formatting's Tx, as Word and Google Docs draw it. */}
-                  <RemoveFormatting className='size-3 text-muted-foreground' />
-                  {t('styles.clearOverrides')}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-              </>
-            )}
-            <ScrollArea viewportClassName='max-h-60'>
-              <DropdownMenuRadioGroup
-                value={kernel ?? ''}
-                // Picking a style clears the values it sets, as InDesign applies a character style
-                // with Clear Overrides; while typing it still goes to the whole text.
-                onValueChange={(next) =>
-                  apply({
-                    kernel: next as Kernel,
-                    chars: { family: null, weight: null, italic: null },
-                  })
+          <DropdownMenu>
+            <Tooltip>
+              <TooltipTrigger
+                render={
+                  <DropdownMenuTrigger
+                    aria-label={t('styles.kernel')}
+                    className='flex h-6 w-26 shrink-0 items-center justify-between gap-1 rounded-md border border-input bg-background pr-1.5 pl-1 text-[11px] outline-none hover:bg-muted focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50'
+                  />
                 }
               >
-                {KERNELS.map((value) => (
-                  <DropdownMenuRadioItem key={value} value={value} className={item}>
-                    {t(`styles.kernels.${value}`)}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </ScrollArea>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        {/* A flex box, so the inline trigger sets no line box taller than the row's other fields. */}
-        <div className='flex w-40 min-w-0 grow'>
-          <FontPicker
-            value={family}
-            families={families}
+                {/* A pilcrow on a tile, as the script menu in Settings shows a script's letters, so
+                the style reads apart from the face's menus beside it. */}
+                <span className='flex min-w-0 items-center gap-1'>
+                  <span className='grid size-4 shrink-0 place-items-center rounded-xs bg-primary/10 text-primary'>
+                    <Pilcrow className='size-2.5' />
+                  </span>
+                  <span className='truncate'>
+                    {styleName ? `${styleName}${overridden ? '+' : ''}` : ''}
+                  </span>
+                </span>
+                <ChevronDown className='size-3 shrink-0 text-muted-foreground' />
+              </TooltipTrigger>
+              <TooltipContent>{t('styles.kernel')}</TooltipContent>
+            </Tooltip>
+            {/* As wide as its trigger, wider only for a label that needs it, as the weight's list. */}
+            <DropdownMenuContent align='start' className={`min-w-fit ${gutter}`}>
+              {/* Above the styles, which scroll in a list of their own below, so its scrollbar runs
+              beside them alone; always there, dimmed while the text sets nothing of its own, as a
+              menu shows a command it can't run, so they're found before they're needed. */}
+              {styleKey && (
+                <>
+                  <DropdownMenuItem
+                    className='text-[11px]'
+                    disabled={!own(lettering?.style?.chars)}
+                    onClick={updateToMatch}
+                  >
+                    <RefreshCw className='size-3 text-muted-foreground' />
+                    {t('styles.updateToMatch', { name: styleName })}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    className='text-[11px]'
+                    disabled={!overridden}
+                    onClick={() => apply({ chars: { family: null, weight: null, italic: null } })}
+                  >
+                    {/* Clear formatting's Tx, as Word and Google Docs draw it. */}
+                    <RemoveFormatting className='size-3 text-muted-foreground' />
+                    {t('styles.clearOverrides')}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <ScrollArea viewportClassName='max-h-60'>
+                <DropdownMenuRadioGroup
+                  value={styleKey ?? ''}
+                  // Picking a style clears the values it sets, as InDesign applies a character style
+                  // with Clear Overrides; while typing it still goes to the whole text.
+                  onValueChange={(next) => {
+                    if (next.startsWith('custom:')) {
+                      apply({
+                        custom_style: next.slice('custom:'.length),
+                        chars: { family: null, weight: null, italic: null },
+                      })
+                      return
+                    }
+                    apply({
+                      custom_style: null,
+                      kernel: next as Kernel,
+                      chars: { family: null, weight: null, italic: null },
+                    })
+                  }}
+                >
+                  {customStyles.length > 0 && (
+                    <>
+                      <div className='px-2 py-1 text-[10px] font-medium tracking-wide text-muted-foreground uppercase'>
+                        {t('styles.customStyles')}
+                      </div>
+                      {customStyles.map((value) => (
+                        <DropdownMenuRadioItem
+                          key={`custom:${value.id}`}
+                          value={`custom:${value.id}`}
+                          className={item}
+                        >
+                          {value.name || t('styles.unnamed')}
+                        </DropdownMenuRadioItem>
+                      ))}
+                      <DropdownMenuSeparator />
+                    </>
+                  )}
+                  {KERNELS.map((value) => (
+                    <DropdownMenuRadioItem key={value} value={value} className={item}>
+                      {t(`styles.kernels.${value}`)}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </ScrollArea>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem className='text-[11px]' onClick={() => setManagingStyles(true)}>
+                <Plus className='size-3 text-muted-foreground' />
+                {t('styles.manageStyles')}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {/* A flex box, so the inline trigger sets no line box taller than the row's other fields. */}
+          <div className='flex w-40 min-w-0 grow'>
+            <FontPicker
+              value={family}
+              families={families}
+              size='sm'
+              onChange={(next) => applyChars({ family: next })}
+            />
+          </div>
+          <Choice
             size='sm'
-            onChange={(next) => applyChars({ family: next })}
+            value={mixed.has('weight') ? '' : String(nearestFontWeight(weights, weight))}
+            choices={Object.fromEntries(weights.map((value) => [value, String(value)]))}
+            label={t('inspector.fontWeight')}
+            className='w-12 shrink-0'
+            onChange={(next) => applyChars({ weight: Number(next) })}
           />
-        </div>
-        <Choice
-          size='sm'
-          value={mixed.has('weight') ? '' : String(nearestFontWeight(weights, weight))}
-          choices={Object.fromEntries(weights.map((value) => [value, String(value)]))}
-          label={t('inspector.fontWeight')}
-          className='w-12 shrink-0'
-          onChange={(next) => applyChars({ weight: Number(next) })}
-        />
-        {/* The size, leading, and tracking fields are as wide as the longest value they show:
+          {/* The size, leading, and tracking fields are as wide as the longest value they show:
         size's 1295.5. */}
-        <div className='w-16 shrink-0'>
-          <PresetField
-            name='font-size'
-            testId='type-size'
-            value={size}
-            min={MIN_SIZE}
-            max={MAX_SIZE}
-            presets={fontSizes}
-            label={t('inspector.fontSize')}
-            menuLabel={t('inspector.chooseFontSize')}
-            auto={{
-              label: t('inspector.auto'),
-              // The size the canvas fits it at.
-              value:
-                size !== null && fitScale !== null ? Math.round(size * fitScale * 10) / 10 : null,
-              active: autoFit,
-              available: fitted,
-              onPick: () => send(setFit, editable, 'best'),
-            }}
-            onChange={setSize}
-          />
+          <div className='w-16 shrink-0'>
+            <PresetField
+              name='font-size'
+              testId='type-size'
+              value={size}
+              min={MIN_SIZE}
+              max={MAX_SIZE}
+              presets={fontSizes}
+              label={t('inspector.fontSize')}
+              menuLabel={t('inspector.chooseFontSize')}
+              auto={{
+                label: t('inspector.auto'),
+                // The size the canvas fits it at.
+                value:
+                  size !== null && fitScale !== null ? Math.round(size * fitScale * 10) / 10 : null,
+                active: autoFit,
+                available: fitted,
+                onPick: () => send(setFit, editable, 'best'),
+              }}
+              onChange={setSize}
+            />
+          </div>
+          {/* Beside the size, as Photoshop's Character panel sets leading. */}
+          <div className='w-16 shrink-0'>
+            <PresetField
+              name='leading'
+              value={Math.round(leading * 100)}
+              min={MIN_LEADING * 100}
+              max={MAX_LEADING * 100}
+              presets={leadings}
+              label={t('inspector.leading')}
+              menuLabel={t('inspector.chooseLeading')}
+              auto={{
+                label: t('inspector.auto'),
+                value: Math.round(AUTO_LEADING * 100),
+                active: style.line_height == null,
+                available: paragraph,
+                onPick: () => paragraph && apply({ line_height: null }),
+              }}
+              onChange={(next) => setLeading(next / 100)}
+            />
+          </div>
         </div>
-        {/* Beside the size, as Photoshop's Character panel sets leading. */}
-        <div className='w-16 shrink-0'>
-          <PresetField
-            name='leading'
-            value={Math.round(leading * 100)}
-            min={MIN_LEADING * 100}
-            max={MAX_LEADING * 100}
-            presets={leadings}
-            label={t('inspector.leading')}
-            menuLabel={t('inspector.chooseLeading')}
-            auto={{
-              label: t('inspector.auto'),
-              value: Math.round(AUTO_LEADING * 100),
-              active: style.line_height == null,
-              available: paragraph,
-              onPick: () => paragraph && apply({ line_height: null }),
-            }}
-            onChange={(next) => setLeading(next / 100)}
-          />
-        </div>
-      </div>
-      <div className='flex gap-1.5'>
-        <div className={cn(cell, 'w-20 grow')}>
-          {(
-            [
+        <div className='flex gap-1.5'>
+          <div className={cn(cell, 'w-20 grow')}>
+            {(
               [
-                'bold',
-                Bold,
-                faux.bold ? t('inspector.fontStyles.fauxBold') : t('inspector.fontStyles.bold'),
-                bold,
-                toggleBold,
-              ],
-              [
-                'italic',
-                Italic,
-                faux.italic
-                  ? t('inspector.fontStyles.fauxItalic')
-                  : t('inspector.fontStyles.italic'),
-                italic,
-                toggleItalic,
-              ],
-            ] as const
-          ).map(([shortcut, Icon, label, pressed, onToggle]) => (
-            <Tooltip key={shortcut}>
+                [
+                  'bold',
+                  Bold,
+                  faux.bold ? t('inspector.fontStyles.fauxBold') : t('inspector.fontStyles.bold'),
+                  bold,
+                  toggleBold,
+                ],
+                [
+                  'italic',
+                  Italic,
+                  faux.italic
+                    ? t('inspector.fontStyles.fauxItalic')
+                    : t('inspector.fontStyles.italic'),
+                  italic,
+                  toggleItalic,
+                ],
+              ] as const
+            ).map(([shortcut, Icon, label, pressed, onToggle]) => (
+              <Tooltip key={shortcut}>
+                <TooltipTrigger
+                  render={
+                    <Toggle
+                      size='sm'
+                      aria-label={label}
+                      className={toggle}
+                      pressed={pressed}
+                      onPressedChange={onToggle}
+                    />
+                  }
+                >
+                  <Icon className='size-3.5' />
+                </TooltipTrigger>
+                <TooltipContent>
+                  {label}
+                  <span className='ml-2 opacity-60'>{keyboard.label(shortcut)}</span>
+                </TooltipContent>
+              </Tooltip>
+            ))}
+            <ColorWell
+              label={t('inspector.textColor')}
+              size='sm'
+              glyph={<Type className='size-3.5 text-foreground' />}
+              value={mixed.has('fill') ? '' : chars.fill ? toHex(chars.fill) : BLACK}
+              onChange={(color) => color && applyChars({ fill: toRgba(color) })}
+            />
+          </div>
+          {/* The edge's colour a button wide, and its width the rest. */}
+          <div
+            role='group'
+            aria-label={t('inspector.border')}
+            className={cn(cell, 'grid w-20 grow grid-cols-[1.75rem_1fr] *:w-auto')}
+          >
+            <ColorWell
+              label={t('inspector.borderColor')}
+              size='sm'
+              allowTransparent
+              glyph={<TypeOutline strokeWidth={1.5} className='size-3.5 text-foreground' />}
+              value={strokeEnabled && stroke ? toHex(stroke) : null}
+              onChange={(color) =>
+                applyChars(
+                  color === null
+                    ? { stroke: null }
+                    : { stroke: toRgba(color), stroke_width: strokeWidth > 0 ? strokeWidth : 1.5 },
+                )
+              }
+            />
+            <PresetField
+              name='border-width'
+              value={strokeWidth > 0 ? strokeWidth : 1.5}
+              min={0.5}
+              max={32}
+              presets={borderWidths}
+              label={t('inspector.borderWidth')}
+              menuLabel={t('inspector.chooseBorderWidth')}
+              className='h-5 rounded-[4px] border-0 bg-transparent dark:bg-transparent'
+              onChange={(next) =>
+                applyChars({ stroke_width: next, stroke: stroke ?? toRgba(WHITE) })
+              }
+            />
+          </div>
+          <div className={cn(cell, 'w-28 grow')}>
+            <Tooltip>
               <TooltipTrigger
                 render={
                   <Toggle
                     size='sm'
-                    aria-label={label}
+                    aria-label={t('inspector.vertical')}
                     className={toggle}
-                    pressed={pressed}
-                    onPressedChange={onToggle}
+                    disabled={!paragraph}
+                    pressed={direction === 'vertical'}
+                    onPressedChange={(vertical) =>
+                      send(updateLettering, editable, {
+                        direction: vertical ? 'vertical' : 'horizontal',
+                      })
+                    }
                   />
                 }
               >
-                <Icon className='size-3.5' />
+                {/* Columns of text read from the right, as vertical text sets. */}
+                <svg
+                  aria-hidden='true'
+                  viewBox='0 0 24 24'
+                  fill='none'
+                  stroke='currentColor'
+                  strokeWidth={2}
+                  strokeLinecap='round'
+                  className='size-3.5'
+                >
+                  <path d='M18 4v16M12 4v11M6 4v7' />
+                </svg>
               </TooltipTrigger>
               <TooltipContent>
-                {label}
-                <span className='ml-2 opacity-60'>{keyboard.label(shortcut)}</span>
+                {t('inspector.textDirection')}
+                <span className='ml-2 opacity-60'>{t(`inspector.${direction}`)}</span>
               </TooltipContent>
             </Tooltip>
-          ))}
-          <ColorWell
-            label={t('inspector.textColor')}
-            size='sm'
-            glyph={<Type className='size-3.5 text-foreground' />}
-            value={mixed.has('fill') ? '' : chars.fill ? toHex(chars.fill) : BLACK}
-            onChange={(color) => color && applyChars({ fill: toRgba(color) })}
-          />
-        </div>
-        {/* The edge's colour a button wide, and its width the rest. */}
-        <div
-          role='group'
-          aria-label={t('inspector.border')}
-          className={cn(cell, 'grid w-20 grow grid-cols-[1.75rem_1fr] *:w-auto')}
-        >
-          <ColorWell
-            label={t('inspector.borderColor')}
-            size='sm'
-            allowTransparent
-            glyph={<TypeOutline strokeWidth={1.5} className='size-3.5 text-foreground' />}
-            value={strokeEnabled && stroke ? toHex(stroke) : null}
-            onChange={(color) =>
-              applyChars(
-                color === null
-                  ? { stroke: null }
-                  : { stroke: toRgba(color), stroke_width: strokeWidth > 0 ? strokeWidth : 1.5 },
-              )
-            }
-          />
-          <PresetField
-            name='border-width'
-            value={strokeWidth > 0 ? strokeWidth : 1.5}
-            min={0.5}
-            max={32}
-            presets={borderWidths}
-            label={t('inspector.borderWidth')}
-            menuLabel={t('inspector.chooseBorderWidth')}
-            className='h-5 rounded-[4px] border-0 bg-transparent dark:bg-transparent'
-            onChange={(next) => applyChars({ stroke_width: next, stroke: stroke ?? toRgba(WHITE) })}
-          />
-        </div>
-        <div className={cn(cell, 'w-28 grow')}>
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <Toggle
-                  size='sm'
-                  aria-label={t('inspector.vertical')}
-                  className={toggle}
-                  disabled={!paragraph}
-                  pressed={direction === 'vertical'}
-                  onPressedChange={(vertical) =>
-                    send(updateLettering, editable, {
-                      direction: vertical ? 'vertical' : 'horizontal',
-                    })
-                  }
-                />
-              }
-            >
-              {/* Columns of text read from the right, as vertical text sets. */}
-              <svg
-                aria-hidden='true'
-                viewBox='0 0 24 24'
-                fill='none'
-                stroke='currentColor'
-                strokeWidth={2}
-                strokeLinecap='round'
-                className='size-3.5'
-              >
-                <path d='M18 4v16M12 4v11M6 4v7' />
-              </svg>
-            </TooltipTrigger>
-            <TooltipContent>
-              {t('inspector.textDirection')}
-              <span className='ml-2 opacity-60'>{t(`inspector.${direction}`)}</span>
-            </TooltipContent>
-          </Tooltip>
-          {/* How the selected characters stand in a column, as Clip Studio Paint's TateChuYoko
+            {/* How the selected characters stand in a column, as Clip Studio Paint's TateChuYoko
             and CSS's text-orientation set them; horizontal text has no use for it. */}
-          <SampleMenu
-            label={t('inspector.orientation')}
-            values={ORIENTATIONS}
-            value={mixed.has('orientation') ? null : (chars.orientation ?? 'mixed')}
-            unset='mixed'
-            disabled={direction !== 'vertical'}
-            name={(value) =>
-              value === 'mixed' ? t('inspector.auto') : t(`inspector.orientations.${value}`)
-            }
-            sample={(value, compact) => <OrientationSample value={value} compact={compact} />}
-            onPick={(orientation) => applyChars({ orientation })}
-          />
-          <RubyField typing={typing} />
-          {/* The mark beside each selected character, as InDesign's Kenten lists them. */}
-          <SampleMenu
-            label={t('inspector.emphasis')}
-            values={EMPHASES}
-            value={mixed.has('emphasis') ? null : (chars.emphasis ?? 'none')}
-            unset='none'
-            name={(value) => t(`inspector.emphasisMarks.${value}`)}
-            sample={(value, compact) => <EmphasisSample value={value} compact={compact} />}
-            onPick={(emphasis) => applyChars({ emphasis })}
-          />
-        </div>
-        <div role='group' aria-label={t('inspector.alignment')} className={cn(cell, 'w-18 grow')}>
-          {(
-            [
+            <SampleMenu
+              label={t('inspector.orientation')}
+              values={ORIENTATIONS}
+              value={mixed.has('orientation') ? null : (chars.orientation ?? 'mixed')}
+              unset='mixed'
+              disabled={direction !== 'vertical'}
+              name={(value) =>
+                value === 'mixed' ? t('inspector.auto') : t(`inspector.orientations.${value}`)
+              }
+              sample={(value, compact) => <OrientationSample value={value} compact={compact} />}
+              onPick={(orientation) => applyChars({ orientation })}
+            />
+            <RubyField typing={typing} />
+            {/* The mark beside each selected character, as InDesign's Kenten lists them. */}
+            <SampleMenu
+              label={t('inspector.emphasis')}
+              values={EMPHASES}
+              value={mixed.has('emphasis') ? null : (chars.emphasis ?? 'none')}
+              unset='none'
+              name={(value) => t(`inspector.emphasisMarks.${value}`)}
+              sample={(value, compact) => <EmphasisSample value={value} compact={compact} />}
+              onPick={(emphasis) => applyChars({ emphasis })}
+            />
+          </div>
+          <div role='group' aria-label={t('inspector.alignment')} className={cn(cell, 'w-18 grow')}>
+            {(
               [
-                'start',
-                AlignLeft,
-                direction === 'vertical' ? t('inspector.alignTop') : t('inspector.alignLeft'),
-              ],
-              [
-                'center',
-                AlignCenter,
-                direction === 'vertical' ? t('inspector.alignMiddle') : t('inspector.alignCenter'),
-              ],
-              [
-                'end',
-                AlignRight,
-                direction === 'vertical' ? t('inspector.alignBottom') : t('inspector.alignRight'),
-              ],
-            ] as const
-          ).map(([value, Icon, label]) => (
-            <Tooltip key={value}>
-              <TooltipTrigger
-                render={
-                  <button
-                    type='button'
-                    aria-label={label}
-                    aria-pressed={align === value}
-                    data-active={align === value}
-                    disabled={!paragraph}
-                    className='grid place-items-center rounded-[4px] text-muted-foreground hover:text-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-primary/90'
-                    onClick={() => apply({ align: value })}
-                  />
-                }
-              >
-                <Icon className='size-3' />
-              </TooltipTrigger>
-              <TooltipContent>{label}</TooltipContent>
-            </Tooltip>
-          ))}
+                [
+                  'start',
+                  AlignLeft,
+                  direction === 'vertical' ? t('inspector.alignTop') : t('inspector.alignLeft'),
+                ],
+                [
+                  'center',
+                  AlignCenter,
+                  direction === 'vertical'
+                    ? t('inspector.alignMiddle')
+                    : t('inspector.alignCenter'),
+                ],
+                [
+                  'end',
+                  AlignRight,
+                  direction === 'vertical' ? t('inspector.alignBottom') : t('inspector.alignRight'),
+                ],
+              ] as const
+            ).map(([value, Icon, label]) => (
+              <Tooltip key={value}>
+                <TooltipTrigger
+                  render={
+                    <button
+                      type='button'
+                      aria-label={label}
+                      aria-pressed={align === value}
+                      data-active={align === value}
+                      disabled={!paragraph}
+                      className='grid place-items-center rounded-[4px] text-muted-foreground hover:text-foreground data-[active=true]:bg-primary data-[active=true]:text-primary-foreground data-[active=true]:hover:bg-primary/90'
+                      onClick={() => apply({ align: value })}
+                    />
+                  }
+                >
+                  <Icon className='size-3' />
+                </TooltipTrigger>
+                <TooltipContent>{label}</TooltipContent>
+              </Tooltip>
+            ))}
+          </div>
+          {/* Under the leading, as Photoshop's Character panel sets tracking. */}
+          <div className='w-16 shrink-0'>
+            <PresetField
+              name='tracking'
+              value={tracking}
+              min={MIN_TRACKING}
+              max={MAX_TRACKING}
+              presets={trackings}
+              label={t('inspector.tracking')}
+              menuLabel={t('inspector.chooseTracking')}
+              onChange={setTracking}
+            />
+          </div>
         </div>
-        {/* Under the leading, as Photoshop's Character panel sets tracking. */}
-        <div className='w-16 shrink-0'>
-          <PresetField
-            name='tracking'
-            value={tracking}
-            min={MIN_TRACKING}
-            max={MAX_TRACKING}
-            presets={trackings}
-            label={t('inspector.tracking')}
-            menuLabel={t('inspector.chooseTracking')}
-            onChange={setTracking}
-          />
-        </div>
-      </div>
-    </ContextBar>
+      </ContextBar>
+      <CustomStylesDialog
+        open={managingStyles}
+        onClose={() => setManagingStyles(false)}
+        styles={customStyles}
+        families={availableFonts ?? []}
+        defaultFace={{
+          family: chars.family ?? face.family ?? null,
+          weight: chars.weight ?? face.weight ?? null,
+          italic: chars.italic ?? face.italic ?? null,
+        }}
+        onSave={async (next) => {
+          await setCustomStyles(next)
+        }}
+      />
+    </>
   )
 }
 

@@ -1,6 +1,6 @@
 use std::collections::BTreeMap;
 
-use koharu_scene::{Face, Kernel, Script};
+use koharu_scene::{CustomStyle, Face, Kernel, Script};
 use serde::{Deserialize, Serialize};
 use specta::Type;
 use strum::VariantArray as _;
@@ -13,6 +13,10 @@ pub struct RendererConfig {
     /// code. A project keeps its own from then on.
     #[specta(type = BTreeMap<Kernel, BTreeMap<String, Face>>)]
     pub styles: BTreeMap<Kernel, BTreeMap<Script, Face>>,
+    /// Named font styles a new project starts with, which File → Use Default
+    /// Styles gives an open project too, such as each character's dialogue.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub custom_styles: Vec<CustomStyle>,
 }
 
 /// Each kernel's default face by script: for Latin, the bundled font
@@ -121,7 +125,10 @@ fn faces() -> BTreeMap<Kernel, BTreeMap<Script, Face>> {
 
 impl Default for RendererConfig {
     fn default() -> Self {
-        Self { styles: faces() }
+        Self {
+            styles: faces(),
+            custom_styles: Vec::new(),
+        }
     }
 }
 

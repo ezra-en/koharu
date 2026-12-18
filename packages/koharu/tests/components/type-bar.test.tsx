@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { TypeBar } from '@/components/editor/TypeBar'
-import { fontsKey, pageKey, preferencesKey, queryClient } from '@/lib/queries'
+import { fontsKey, pageKey, preferencesKey, projectKey, queryClient } from '@/lib/queries'
 import { setStyle } from '@/lib/scene'
 import { useKoharuStore } from '@/lib/store'
 import { commands, type Change, type Layer, type Op, type Value } from '@koharu/ipc/protocol'
@@ -150,6 +150,51 @@ describe('type bar on locked texts', () => {
   it('takes no input when every selected text is locked', () => {
     showBar([{ ...base, id: 'held', name: 'held', locked: true, kind: 'text', content }])
     expect(screen.getByTestId('type-bar')).toHaveAttribute('inert')
+  })
+})
+
+describe('type bar styles', () => {
+  it('applies a project custom style and clears the text font overrides', async () => {
+    const style = { id: 'ai', name: 'Ai', face: { family: 'Anime Ace 3 BB', weight: 700 } }
+    const layer: Layer = {
+      ...base,
+      id: 't',
+      name: 't',
+      kind: 'block',
+      source: { content },
+      translation: { content, style: { kernel: 'mincho' } },
+    }
+    queryClient.setQueryData(projectKey, {
+      name: 'Book',
+      page: 'p',
+      pages: [],
+      history: { steps: [], current: 0 },
+      meta: { custom_styles: [style] },
+      revisions: {},
+    })
+    const edit = showBar([layer])
+    fireEvent.click(screen.getByLabelText('Style'))
+    const item = await screen.findByRole('menuitemradio', { name: 'Ai' })
+    fireEvent.click(item)
+    await waitFor(() =>
+      expect(edit).toHaveBeenCalledWith({
+        label: 'set_style',
+        ops: [
+          {
+            op: 'update_layer',
+            layer: 't',
+            patch: {
+              translation: {
+                style: {
+                  custom_style: 'ai',
+                  chars: { family: null, weight: null, italic: null },
+                },
+              },
+            },
+          },
+        ],
+      }),
+    )
   })
 })
 

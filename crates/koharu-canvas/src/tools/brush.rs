@@ -216,8 +216,8 @@ impl Stroke {
 
     /// A paint, copy, or erase stroke's coverage over the page pixels `rect`
     /// as one write to its raster, clean-up, or mask, read and composited in
-    /// its own coordinates; painting with no target adds a raster at the top
-    /// of the page, selected. A mask takes coverage on an alpha scale, as
+    /// its own coordinates; painting with no target adds a raster just above
+    /// the page's other rasters, selected. A mask takes coverage on an alpha scale, as
     /// Clip Studio Paint's does: a stroke of any colour uncovers the
     /// clean-up, and the eraser hides it.
     fn stroked(

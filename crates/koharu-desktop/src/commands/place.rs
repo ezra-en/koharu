@@ -82,13 +82,13 @@ pub async fn place_image(
 }
 
 fn place(app: &App, paths: Option<&[PathBuf]>) -> Result<Vec<LayerId>> {
-    let (page_id, page_size, layers_len) = {
+    let (page_id, page_size, raster_index) = {
         let project = app.project.lock();
         let project = project.as_ref().context("no project is open")?;
         let page_id = project.page.context("no page is shown")?;
         let state = project.session.lock().project();
         let page = state.page(page_id)?;
-        (page_id, page.size, page.layers.len())
+        (page_id, page.size, page.raster_layer_index())
     };
 
     let images = match paths {
@@ -119,7 +119,7 @@ fn place(app: &App, paths: Option<&[PathBuf]>) -> Result<Vec<LayerId>> {
             id: Some(Ref::from(id)),
             page: Ref::from(page_id),
             parent: None,
-            index: layers_len + index,
+            index: raster_index + index,
             layer: Box::new(NewLayer {
                 name,
                 visible: true,

@@ -12,8 +12,8 @@ use serde::{Deserialize, Serialize};
 use specta::Type;
 
 use crate::{
-    Block, Content, Error, Face, Hash, Kernel, Layer, LayerId, LayerKind, Offset, PageId,
-    PixelFormat, ProjectId, Rect, Result, Script, Size,
+    Block, Content, CustomStyle, Error, Face, Hash, Kernel, Layer, LayerId, LayerKind, Offset,
+    PageId, PixelFormat, ProjectId, Rect, Result, Script, Size,
 };
 
 /// A picture's stored tiles: tile position, then the hash of its compressed
@@ -42,6 +42,10 @@ pub struct Meta {
     #[serde(default)]
     #[specta(type = BTreeMap<Kernel, BTreeMap<String, Face>>)]
     pub styles: OrdMap<Kernel, OrdMap<Script, Face>>,
+    /// Named font styles texts may take in place of their kernel's, listed
+    /// in the order the style menus show them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub custom_styles: Vec<CustomStyle>,
 }
 
 /// A page: its size, the scan under it, and its layers with everything
@@ -64,6 +68,19 @@ pub struct Page {
     /// depth-first order, as before it was arranged.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub story: Vec<LayerId>,
+}
+
+impl Page {
+    /// Where a new raster layer goes: just above every raster layer already at
+    /// the top level, so rasters sit under the page's other layers and newer
+    /// rasters stack above older ones.
+    #[must_use]
+    pub fn raster_layer_index(&self) -> usize {
+        self.layers
+            .iter()
+            .rposition(|layer| matches!(layer.content, Content::Raster(_)))
+            .map_or(0, |above| above + 1)
+    }
 }
 
 /// The imported file a page was made from, drawn under every layer, as

@@ -64,7 +64,9 @@
     "clearSearch": "검색 지우기",
     "copied": "복사됨",
     "copy": "복사",
-    "loading": "불러오는 중…"
+    "loading": "불러오는 중…",
+    "save": "저장",
+    "saving": "저장 중…"
   },
   "errors": {
     "actionFailed": "작업을 완료할 수 없습니다",
@@ -609,7 +611,9 @@
       "script": "문자 체계",
       "styles": "서체",
       "stylesDescription": "번역문은 원문의 서체를 따릅니다. 기본값으로 둔 서체는 같은 문자 체계의 안티크체 글꼴을 씁니다.",
-      "title": "렌더러"
+      "title": "렌더러",
+      "customStyles": "사용자 스타일",
+      "customStylesDescription": "새 프로젝트가 시작할 때 쓰는 이름 있는 글꼴 스타일입니다. 파일 → 기본 스타일 사용으로 연 프로젝트에도 추가됩니다."
     }
   },
   "start": {
@@ -691,7 +695,18 @@
       "weibei": "위비체"
     },
     "updateToMatch": "이 텍스트에 맞게 {{name}} 업데이트",
-    "weight": "{{name}} 굵기"
+    "weight": "{{name}} 굵기",
+    "customStyles": "사용자 스타일",
+    "customStylesDescription": "캐릭터별 대사처럼 텍스트에 적용할 이름 있는 글꼴입니다.",
+    "manageStyles": "스타일 관리…",
+    "newStyle": "새 스타일",
+    "newStyleName": "스타일 {{number}}",
+    "nameLabel": "스타일 이름",
+    "namePlaceholder": "예: Ai",
+    "deleteStyle": "{{name}} 삭제",
+    "noCustomStyles": "아직 사용자 스타일이 없습니다. 캐릭터 글꼴용으로 추가한 뒤 텍스트의 스타일 메뉴에서 고르세요.",
+    "nameRequired": "모든 스타일에는 이름이 필요합니다.",
+    "unnamed": "이름 없음"
   },
   "tools": {
     "aligned": "정렬",

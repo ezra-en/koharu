@@ -4,8 +4,8 @@
 mod common;
 use common::*;
 use koharu_scene::{
-    Content, Direction, Error, LanguageIdentifier, LayerId, LayerKind, Op, PageId, Ref, RichText,
-    Session, Text,
+    Content, CustomStyle, Direction, Error, Face, Meta, Ref, RichText, Session, Text, LayerId,
+    LanguageIdentifier, LayerKind, Op, PageId,
 };
 use serde_json::{Value, json};
 
@@ -960,4 +960,129 @@ fn story_order_is_arranged_persisted_and_drives_blocks() {
             .is_err()
     );
     assert_eq!(session.project().story(page).expect("story"), order);
+}
+
+#[test]
+fn custom_styles_persist_and_letter_texts_by_id() {
+    let (_dir, path) = path();
+    let ai = CustomStyle {
+        id: "ai".into(),
+        name: "Ai".into(),
+        face: Face {
+            family: Some("Anime Ace 3 BB".into()),
+            weight: Some(700),
+            italic: Some(true),
+        },
+    };
+    let meta = Meta {
+        custom_styles: vec![ai.clone()],
+        ..Meta::default()
+    };
+    let mut session = Session::create(&path, meta.clone()).expect("a project");
+    let page = page(&mut session);
+    let block = add(
+        &mut session,
+        page,
+        None,
+        json!({"kind": "block", "source": {"content": [{"insert": "一"}]}}),
+    );
+
+    // Applying the style records its id on the text beside its fallback kernel.
+    session
+        .apply(edit(vec![Op::UpdateLayer {
+            layer: block.into(),
+            patch: json!({"translation": {"style": {"custom_style": "ai", "kernel": "mincho"}}}),
+        }]))
+        .expect("the style applies");
+    {
+        let project = session.project();
+        let blocks = project.blocks(page).expect("blocks");
+        let style = &blocks[0].1.translation.as_ref().expect("a translation").style;
+        assert_eq!(style.custom_style.as_deref(), Some("ai"));
+        assert_eq!(style.kernel, Some(koharu_scene::Kernel::Mincho));
+    }
+
+    // Redefining the style's face through a meta patch reaches every page, and
+    // undo restores the old face; the reference on the text stays.
+    let renamed = CustomStyle {
+        name: "Haibara".into(),
+        face: Face {
+            family: Some("CCWildWords".into()),
+            weight: Some(400),
+            italic: None,
+        },
+        ..ai.clone()
+    };
+    let change = session
+        .apply(edit(vec![Op::UpdateMeta {
+            patch: json!({"custom_styles": [renamed]}),
+        }]))
+        .expect("the style edits");
+    assert!(change.pages.changed.contains(&page));
+    assert_eq!(session.project().meta().custom_styles[0].name, "Haibara");
+    session.undo().expect("undo").expect("a step");
+    assert_eq!(session.project().meta().custom_styles, vec![ai.clone()]);
+    session.redo().expect("redo").expect("a step");
+
+    drop(session);
+    let session = Session::open(&path, Meta::default()).expect("it opens again");
+    assert_eq!(session.project().meta().custom_styles[0].name, "Haibara");
+    let project = session.project();
+    let blocks = project.blocks(page).expect("blocks");
+    assert_eq!(
+        blocks[0]
+            .1
+            .translation
+            .as_ref()
+            .expect("a translation")
+            .style
+            .custom_style
+            .as_deref(),
+        Some("ai")
+    );
+}
+
+#[test]
+fn rasters_insert_under_other_layers_and_above_other_rasters() {
+    let (_dir, path) = path();
+    let mut session = Session::create(&path, Meta::default()).expect("a project");
+    let page = page(&mut session);
+    let index = |session: &Session| {
+        session
+            .project()
+            .page(page)
+            .expect("the page")
+            .raster_layer_index()
+    };
+    assert_eq!(index(&session), 0);
+
+    add(&mut session, page, None, json!({"kind": "group"}));
+    let first = index(&session);
+    assert_eq!(first, 0, "no rasters yet: under the group");
+    let change = apply(
+        &mut session,
+        vec![json!({"op": "add_layer", "page": page, "index": first, "layer": {"kind": "raster"}})],
+    )
+    .expect("a raster");
+    let one = created_layer(&change, 0);
+    let second = index(&session);
+    assert_eq!(second, 1, "above the first raster, still under the group");
+    let change = apply(
+        &mut session,
+        vec![json!({"op": "add_layer", "page": page, "index": second, "layer": {"kind": "raster"}})],
+    )
+    .expect("another raster");
+    let two = created_layer(&change, 0);
+
+    let project = session.project();
+    let ids: Vec<_> = project
+        .page(page)
+        .expect("the page")
+        .layers
+        .iter()
+        .map(|layer| layer.id)
+        .collect();
+    assert_eq!(ids.len(), 3);
+    assert_eq!(&ids[..2], [one, two]);
+    assert_eq!(index(&session), 2);
 }

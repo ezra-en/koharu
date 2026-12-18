@@ -64,7 +64,9 @@
     "clearSearch": "清除搜寻",
     "copied": "复制好了",
     "copy": "复制",
-    "loading": "来勒加载…"
+    "loading": "来勒加载…",
+    "save": "保存",
+    "saving": "保存中…"
   },
   "errors": {
     "actionFailed": "迭个操作做弗好",
@@ -609,7 +611,9 @@
       "script": "书写系统",
       "styles": "书体",
       "stylesDescription": "译文沿用原文个书体。保持默认个书体用同一书写系统里日漫黑体个字体。",
-      "title": "渲染器"
+      "title": "渲染器",
+      "customStyles": "自定义样式",
+      "customStylesDescription": "新项目一开始就用个具名字体样式。文件 → 使用默认样式 也会拿伊拉加到当前项目。"
     }
   },
   "start": {
@@ -691,7 +695,18 @@
       "weibei": "魏碑"
     },
     "updateToMatch": "照箇段文字更新{{name}}",
-    "weight": "{{name}}字重"
+    "weight": "{{name}}字重",
+    "customStyles": "自定义样式",
+    "customStylesDescription": "可以应用到文本的具名字体，比如各个角色个对话。",
+    "manageStyles": "管理样式…",
+    "newStyle": "新样式",
+    "newStyleName": "样式 {{number}}",
+    "nameLabel": "样式名称",
+    "namePlaceholder": "比如 Ai",
+    "deleteStyle": "删除 {{name}}",
+    "noCustomStyles": "还没有自定义样式。给角色字体加一个，再从文本个样式菜单里选。",
+    "nameRequired": "每个样式侪要有个名字。",
+    "unnamed": "无名"
   },
   "tools": {
     "aligned": "对齐",
