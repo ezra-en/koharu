@@ -16,6 +16,7 @@ mod preferences;
 mod processing;
 mod project;
 mod scene;
+mod text;
 mod workspace;
 
 use serde::Serialize;
@@ -119,6 +120,7 @@ pub fn handler() -> impl Fn(Invoke<CefRuntime>) -> bool + Send + Sync + 'static 
         canvas::set_stamp,
         canvas::set_colors,
         canvas::set_story,
+        text::romaji,
         canvas::set_original,
         canvas::set_rulers,
         canvas::set_grid,
@@ -216,6 +218,7 @@ pub fn bindings(types: &mut Types) -> Vec<Function> {
         canvas::set_stamp,
         canvas::set_colors,
         canvas::set_story,
+        text::romaji,
         canvas::set_original,
         canvas::set_rulers,
         canvas::set_grid,

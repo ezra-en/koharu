@@ -59,6 +59,11 @@ pub struct Page {
     pub name: Option<String>,
     /// Drawn first to last.
     pub layers: Vec<Layer>,
+    /// Explicit Story/reading order of the page's text-bearing layers (blocks
+    /// and text layers, hidden ones included). Empty follows the layer tree's
+    /// depth-first order, as before it was arranged.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub story: Vec<LayerId>,
 }
 
 /// The imported file a page was made from, drawn under every layer, as
@@ -306,29 +311,61 @@ impl Project {
     /// text layer that shows, with every layer it's in. Story lists them
     /// and the canvas numbers them in this order.
     pub fn story(&self, page: PageId) -> Result<Vec<LayerId>> {
-        fn walk(layers: &[Layer], texts: &mut Vec<LayerId>) {
-            for layer in layers.iter().filter(|layer| layer.visible) {
-                if matches!(layer.content, Content::Block(_) | Content::Text(_)) {
-                    texts.push(layer.id);
-                }
-                walk(&layer.children, texts);
-            }
-        }
-        let mut texts = Vec::new();
-        walk(&self.page(page)?.layers, &mut texts);
-        Ok(texts)
+        Ok(self
+            .ordered_texts(self.page(page)?)
+            .into_iter()
+            .filter(|(_, visible)| *visible)
+            .map(|(layer, _)| layer.id)
+            .collect())
     }
 
     /// The blocks of `page`, in reading order.
     pub fn blocks(&self, page: PageId) -> Result<Vec<(LayerId, &Block)>> {
         Ok(self
-            .layers_of(page)?
+            .ordered_texts(self.page(page)?)
             .into_iter()
-            .filter_map(|layer| match &layer.content {
+            .filter_map(|(layer, _)| match &layer.content {
                 Content::Block(block) => Some((layer.id, &**block)),
                 _ => None,
             })
             .collect())
+    }
+
+    /// Every block and text layer of `page` in Story order, each with whether
+    /// the layer and its ancestors show. The page's explicit `story` comes
+    /// first; layers it doesn't name (or no longer exists) keep their
+    /// depth-first order after it.
+    fn ordered_texts<'a>(&self, page: &'a Page) -> Vec<(&'a Layer, bool)> {
+        fn walk<'a>(layers: &'a [Layer], shown: bool, out: &mut Vec<(&'a Layer, bool)>) {
+            for layer in layers {
+                let visible = shown && layer.visible;
+                if matches!(layer.content, Content::Block(_) | Content::Text(_)) {
+                    out.push((layer, visible));
+                }
+                walk(&layer.children, visible, out);
+            }
+        }
+        let mut tree = Vec::new();
+        walk(&page.layers, true, &mut tree);
+        if page.story.is_empty() {
+            return tree;
+        }
+        let mut ordered = Vec::with_capacity(tree.len());
+        let mut used = vec![false; tree.len()];
+        for &id in &page.story {
+            if let Some(index) = tree.iter().position(|(layer, _)| layer.id == id) {
+                if !used[index] {
+                    used[index] = true;
+                    ordered.push(tree[index]);
+                }
+            }
+        }
+        for (index, entry) in tree.into_iter().enumerate() {
+            if !used[index] {
+                ordered.push(entry);
+            }
+        }
+        ordered
     }
 
     pub(crate) fn tiles(&self, layer: LayerId) -> Option<&TileMap> {

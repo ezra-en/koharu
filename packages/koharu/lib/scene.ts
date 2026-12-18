@@ -252,3 +252,8 @@ export function deletePages(pages: PageId[]): Promise<Change> {
 export function movePage(page: PageId, index: number): Promise<Change> {
   return edit('move_page', [{ op: 'move_page', page, index }])
 }
+
+/** Sets the page's Story order (blocks and text layers visible in Story). */
+export function setStoryOrder(page: PageId, order: LayerId[]): Promise<Change> {
+  return edit('reorder_story', [{ op: 'set_story_order', page, order }])
+}

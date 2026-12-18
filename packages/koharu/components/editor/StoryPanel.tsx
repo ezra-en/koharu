@@ -2,7 +2,15 @@
 
 import { useMutation } from '@tanstack/react-query'
 import { defaultRangeExtractor, observeElementRect, useVirtualizer } from '@tanstack/react-virtual'
-import { Languages, MoreHorizontal } from 'lucide-react'
+import {
+  ArrowDown,
+  ArrowUp,
+  Check,
+  Copy,
+  GripVertical,
+  Languages,
+  MoreHorizontal,
+} from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -16,8 +24,8 @@ import {
   type BlockLayer,
   type TextLayer,
 } from '@/lib/document'
-import { send, usePageStory, useProject } from '@/lib/queries'
-import { deleteLayers, setSourceText, setText } from '@/lib/scene'
+import { send, usePageStory, useProject, useRomaji } from '@/lib/queries'
+import { deleteLayers, setSourceText, setStoryOrder, setText } from '@/lib/scene'
 import { useKoharuStore } from '@/lib/store'
 import { commands, type LayerId, type PageId } from '@koharu/ipc/protocol'
 import { Button } from '@koharu/ui/components/button'
@@ -76,6 +84,8 @@ export function StoryPanel() {
   // The selected text moves as its page and those before it load and are measured, each a render
   // of this list, so it's kept in view until the user scrolls.
   const selected = useKoharuStore((state) => state.selectedLayers)
+  const storyRomaji = useKoharuStore((state) => state.storyRomaji)
+  const setStoryRomaji = useKoharuStore((state) => state.setStoryRomaji)
   const following = useRef(true)
   useLayoutEffect(() => {
     following.current = true
@@ -94,42 +104,59 @@ export function StoryPanel() {
     )
   }
   return (
-    <ScrollArea
-      className='min-h-0 flex-1'
-      viewportClassName='p-1'
-      viewportRef={list}
-      onWheel={() => {
-        following.current = false
-      }}
-      onPointerDown={() => {
-        following.current = false
-      }}
-    >
-      <div className='relative w-full' style={{ height: virtualizer.getTotalSize() }}>
-        {virtualizer.getVirtualItems().map((item) => {
-          const page = pages[item.index]
-          if (!page) return null
-          return (
-            <div
-              key={item.key}
-              className='absolute top-0 left-0 w-full'
-              style={{ transform: `translateY(${item.start}px)` }}
-              onFocus={() => setFocused(page.id)}
-              onBlur={(event) => {
-                if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null)
-              }}
-            >
-              <StoryPage
-                page={page.id}
-                number={item.index + 1}
-                shown={page.id === shown}
-                measure={virtualizer.measureElement}
-              />
-            </div>
-          )
-        })}
+    <>
+      <div className='flex h-7 shrink-0 items-center justify-end border-b border-border/60 px-2'>
+        <Button
+          type='button'
+          variant='ghost'
+          size='xs'
+          aria-pressed={storyRomaji}
+          className={cn(
+            'h-5 px-1.5 text-[10px] font-normal text-muted-foreground hover:bg-primary/10 hover:text-foreground',
+            storyRomaji && 'text-primary',
+          )}
+          onClick={() => setStoryRomaji(!storyRomaji)}
+        >
+          {t('story.romaji')}
+        </Button>
       </div>
-    </ScrollArea>
+      <ScrollArea
+        className='min-h-0 flex-1'
+        viewportClassName='p-1'
+        viewportRef={list}
+        onWheel={() => {
+          following.current = false
+        }}
+        onPointerDown={() => {
+          following.current = false
+        }}
+      >
+        <div className='relative w-full' style={{ height: virtualizer.getTotalSize() }}>
+          {virtualizer.getVirtualItems().map((item) => {
+            const page = pages[item.index]
+            if (!page) return null
+            return (
+              <div
+                key={item.key}
+                className='absolute top-0 left-0 w-full'
+                style={{ transform: `translateY(${item.start}px)` }}
+                onFocus={() => setFocused(page.id)}
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) setFocused(null)
+                }}
+              >
+                <StoryPage
+                  page={page.id}
+                  number={item.index + 1}
+                  shown={page.id === shown}
+                  measure={virtualizer.measureElement}
+                />
+              </div>
+            )
+          })}
+        </div>
+      </ScrollArea>
+    </>
   )
 }
 
@@ -161,6 +188,11 @@ function StoryPage({
   const { t } = useTranslation()
   const data = usePageStory(page).data
   const show = useShowPage()
+  const [copied, setCopied] = useState(false)
+  // Drag-and-drop reorder within this page's Story: the text being dragged, and the row and
+  // edge the pointer is over, which draws the insertion line.
+  const [dragging, setDragging] = useState<number | null>(null)
+  const [drop, setDrop] = useState<{ index: number; after: boolean } | null>(null)
   // The scene's order, each text found in the page as it shows; one the page doesn't have yet,
   // between the two reads of a change, waits for the next.
   const texts = useMemo(
@@ -176,24 +208,83 @@ function StoryPage({
     [data],
   )
 
+  const copySource = () => {
+    const lines = texts
+      .map(({ layer }) => (isBlockLayer(layer) ? plainText(layer.source) : plainText(layer)).trim())
+      .filter((line) => line.length > 0)
+    if (lines.length === 0) return
+    void navigator.clipboard
+      ?.writeText(lines.join('\n'))
+      .then(() => {
+        setCopied(true)
+        window.setTimeout(() => setCopied(false), 1400)
+      })
+      .catch(() => undefined)
+  }
+  const reorder = (from: number, to: number) => {
+    if (to < 0 || to >= texts.length || to === from) return
+    const order = texts.map(({ layer }) => layer.id)
+    const [moved] = order.splice(from, 1)
+    if (moved === undefined) return
+    order.splice(to, 0, moved)
+    send(setStoryOrder, page, order)
+  }
+  // Where dropping `from` just before or after `over` lands once `from` is lifted out.
+  const dropAt = (from: number, over: number, after: boolean) => {
+    const insert = over + (after ? 1 : 0)
+    return from < insert ? insert - 1 : insert
+  }
+  const endDrag = () => {
+    setDragging(null)
+    setDrop(null)
+  }
+  const dropOn = (over: number, after: boolean) => {
+    if (dragging === null || dragging === over) return endDrag()
+    reorder(dragging, dropAt(dragging, over, after))
+    endDrag()
+  }
+
   // Measured once its texts are in, so their height is the page's first measurement, which the
   // list makes up for above the fold whichever way it scrolls; a page measured again as it grows
   // isn't while scrolling up, and would push the list down.
   return (
     <section ref={data ? measure : undefined} data-index={number - 1} className='grid gap-1 pb-3'>
-      <h3 data-shown={shown} className='pt-1'>
-        <Button
-          type='button'
-          variant='ghost'
-          size='xs'
-          className='h-5 px-1 text-[10px] font-semibold text-muted-foreground hover:bg-primary/10 hover:text-foreground in-data-[shown=true]:text-primary'
-          onClick={() => {
-            if (!shown) show.mutate(page)
-          }}
-        >
-          {t('navigator.pageNumber', { number })}
-        </Button>
-      </h3>
+      <div className='flex items-center gap-0.5 pt-1'>
+        <h3 data-shown={shown}>
+          <Button
+            type='button'
+            variant='ghost'
+            size='xs'
+            className='h-5 px-1 text-[10px] font-semibold text-muted-foreground hover:bg-primary/10 hover:text-foreground in-data-[shown=true]:text-primary'
+            onClick={() => {
+              if (!shown) show.mutate(page)
+            }}
+          >
+            {t('navigator.pageNumber', { number })}
+          </Button>
+        </h3>
+        {texts.length > 0 && (
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <Button
+                  type='button'
+                  variant='ghost'
+                  size='icon-xs'
+                  aria-label={t('story.copySource')}
+                  className='size-5 text-muted-foreground hover:bg-primary/10 hover:text-foreground'
+                  onClick={copySource}
+                />
+              }
+            >
+              {copied ? <Check className='size-3 text-primary' /> : <Copy className='size-3' />}
+            </TooltipTrigger>
+            <TooltipContent side='left'>
+              {copied ? t('story.copied') : t('story.copySource')}
+            </TooltipContent>
+          </Tooltip>
+        )}
+      </div>
       {texts.map(({ layer, locked }, index) => (
         <StoryText
           key={layer.id}
@@ -202,6 +293,27 @@ function StoryPage({
           number={index + 1}
           layer={layer}
           locked={locked}
+          canMoveUp={index > 0}
+          canMoveDown={index < texts.length - 1}
+          onMoveUp={() => reorder(index, index - 1)}
+          onMoveDown={() => reorder(index, index + 1)}
+          dragging={dragging === index}
+          drop={
+            dragging !== null && dragging !== index && drop?.index === index
+              ? drop.after
+                ? 'after'
+                : 'before'
+              : null
+          }
+          onDragStart={() => setDragging(index)}
+          onDragEnd={endDrag}
+          onDragOver={(after) => {
+            if (dragging === null || dragging === index) return
+            setDrop((current) =>
+              current?.index === index && current.after === after ? current : { index, after },
+            )
+          }}
+          onDrop={(after) => dropOn(index, after)}
         />
       ))}
       {data && texts.length === 0 && (
@@ -236,6 +348,16 @@ function StoryText({
   number,
   layer,
   locked,
+  canMoveUp,
+  canMoveDown,
+  onMoveUp,
+  onMoveDown,
+  dragging,
+  drop,
+  onDragStart,
+  onDragEnd,
+  onDragOver,
+  onDrop,
 }: {
   page: PageId
   /** Its page is the one the canvas shows. */
@@ -243,6 +365,19 @@ function StoryText({
   number: number
   layer: BlockLayer | TextLayer
   locked: boolean
+  canMoveUp: boolean
+  canMoveDown: boolean
+  onMoveUp: () => void
+  onMoveDown: () => void
+  /** Whether this row is the one being dragged. */
+  dragging: boolean
+  /** Which edge of this row a drag over it would insert at, drawn as a line. */
+  drop: 'before' | 'after' | null
+  onDragStart: () => void
+  onDragEnd: () => void
+  /** Reports whether the pointer is below the row's midpoint, as after it. */
+  onDragOver: (after: boolean) => void
+  onDrop: (after: boolean) => void
 }) {
   const { t } = useTranslation()
   const ids = isBlockLayer(layer)
@@ -289,13 +424,53 @@ function StoryText({
   return (
     <div
       data-selected={selected}
-      className='group grid grid-cols-[auto_minmax(0,1fr)] gap-1 rounded-md p-1 data-[selected=true]:bg-accent'
+      data-story-text=''
+      className={cn(
+        'group relative grid grid-cols-[auto_minmax(0,1fr)] gap-1 rounded-md p-1 data-[selected=true]:bg-accent',
+        dragging && 'opacity-40',
+      )}
       onFocus={focus}
       // The canvas outlines only the texts of the page it shows.
       onPointerEnter={() => shown && setStoryHover(layer.id)}
       onPointerLeave={() => setStoryHover(null)}
+      onDragOver={(event) => {
+        if (dragging) return
+        event.preventDefault()
+        event.dataTransfer.dropEffect = 'move'
+        const rect = event.currentTarget.getBoundingClientRect()
+        onDragOver(event.clientY > rect.top + rect.height / 2)
+      }}
+      onDrop={(event) => {
+        event.preventDefault()
+        const rect = event.currentTarget.getBoundingClientRect()
+        onDrop(event.clientY > rect.top + rect.height / 2)
+      }}
     >
+      {drop && (
+        <div
+          aria-hidden='true'
+          className={cn(
+            'pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded-full bg-primary',
+            drop === 'before' ? '-top-px' : '-bottom-px',
+          )}
+        />
+      )}
       <div className='flex flex-col items-center gap-1'>
+        <span
+          draggable
+          data-drag-handle=''
+          aria-hidden='true'
+          title={t('story.dragToReorder')}
+          onDragStart={(event) => {
+            event.dataTransfer.effectAllowed = 'move'
+            event.dataTransfer.setData('text/plain', String(number))
+            onDragStart()
+          }}
+          onDragEnd={onDragEnd}
+          className='flex h-4 w-5 cursor-grab items-center justify-center rounded-md text-muted-foreground/70 hover:bg-primary/10 hover:text-foreground active:cursor-grabbing'
+        >
+          <GripVertical className='size-3' />
+        </span>
         <ReadingNumber number={number} sfx={isBlockLayer(layer) && layer.role === 'sfx'} />
         {isBlockLayer(layer) && (
           <Tooltip>
@@ -353,6 +528,42 @@ function StoryText({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type='button'
+                variant='ghost'
+                size='icon-xs'
+                aria-label={t('story.moveUp')}
+                disabled={!canMoveUp}
+                className='size-5 text-muted-foreground opacity-0 group-hover:opacity-100 group-data-[selected=true]:opacity-100 hover:bg-primary/10 hover:text-foreground focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0'
+                onClick={onMoveUp}
+              />
+            }
+          >
+            <ArrowUp className='size-3' />
+          </TooltipTrigger>
+          <TooltipContent side='left'>{t('story.moveUp')}</TooltipContent>
+        </Tooltip>
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <Button
+                type='button'
+                variant='ghost'
+                size='icon-xs'
+                aria-label={t('story.moveDown')}
+                disabled={!canMoveDown}
+                className='size-5 text-muted-foreground opacity-0 group-hover:opacity-100 group-data-[selected=true]:opacity-100 hover:bg-primary/10 hover:text-foreground focus-visible:opacity-100 disabled:pointer-events-none disabled:opacity-0'
+                onClick={onMoveDown}
+              />
+            }
+          >
+            <ArrowDown className='size-3' />
+          </TooltipTrigger>
+          <TooltipContent side='left'>{t('story.moveDown')}</TooltipContent>
+        </Tooltip>
       </div>
       <div className='grid min-w-0 gap-1'>
         {isBlockLayer(layer) ? (
@@ -371,6 +582,7 @@ function StoryText({
               value={plainText(layer.source)}
               onCommit={(text) => send(setSourceText, layer.id, text)}
             />
+            <RomajiLine text={plainText(layer.source)} />
             <CommitTextarea
               aria-label={t('layers.translationLabel', { name })}
               placeholder={t('inspector.translation')}
@@ -394,5 +606,21 @@ function StoryText({
         )}
       </div>
     </div>
+  )
+}
+
+/** Approximate Hepburn romaji under a source line, shown while the Romaji toggle is on. */
+function RomajiLine({ text }: { text: string }) {
+  const { t } = useTranslation()
+  const enabled = useKoharuStore((state) => state.storyRomaji)
+  const romaji = useRomaji(text, enabled)
+  if (!enabled || !romaji.data) return null
+  return (
+    <p
+      aria-label={t('story.romaji')}
+      className='px-1.5 text-[10px] leading-4 wrap-anywhere text-muted-foreground italic'
+    >
+      {romaji.data}
+    </p>
   )
 }

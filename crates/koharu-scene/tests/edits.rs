@@ -906,3 +906,58 @@ fn every_change_reaches_a_subscriber() {
     session.redo().expect("redo").expect("a step");
     assert!(changes.try_recv().is_ok());
 }
+
+#[test]
+fn story_order_is_arranged_persisted_and_drives_blocks() {
+    let (_dir, path) = path();
+    let mut session = Session::create(&path, koharu_scene::Meta::default()).expect("a project");
+    let page = page(&mut session);
+    let block = |text: &str| json!({"kind": "block", "source": {"content": [{"insert": text}]}});
+    let first = add(&mut session, page, None, block("一"));
+    let second = add(&mut session, page, None, block("二"));
+    let third = add(&mut session, page, None, block("三"));
+    assert_eq!(
+        session.project().story(page).expect("story"),
+        [first, second, third]
+    );
+
+    let order = vec![third, first, second];
+    let change = session
+        .apply(edit(vec![Op::SetStoryOrder {
+            page: page.into(),
+            order: order.clone(),
+        }]))
+        .expect("a reorder");
+    assert!(change.pages.changed.contains(&page));
+    assert_eq!(session.project().story(page).expect("story"), order);
+    assert_eq!(
+        session
+            .project()
+            .blocks(page)
+            .expect("blocks")
+            .into_iter()
+            .map(|(id, _)| id)
+            .collect::<Vec<_>>(),
+        order
+    );
+
+    session.undo().expect("undo").expect("a step");
+    assert_eq!(
+        session.project().story(page).expect("story"),
+        [first, second, third]
+    );
+    session.redo().expect("redo").expect("a step");
+    drop(session);
+    let mut session = Session::open(&path, koharu_scene::Meta::default()).expect("it opens");
+    assert_eq!(session.project().story(page).expect("story"), order);
+
+    assert!(
+        session
+            .apply(edit(vec![Op::SetStoryOrder {
+                page: page.into(),
+                order: vec![first, first],
+            }]))
+            .is_err()
+    );
+    assert_eq!(session.project().story(page).expect("story"), order);
+}

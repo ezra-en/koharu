@@ -181,7 +181,8 @@
       "translate": "Translation",
       "update_layer": "Change layer",
       "update_style": "Update style",
-      "use_default_styles": "Use default styles"
+      "use_default_styles": "Use default styles",
+      "reorder_story": "Reorder Story"
     },
     "title": "History"
   },
@@ -199,7 +200,8 @@
     "scope": "Scope",
     "scopeShort": {
       "project": "Project",
-      "selected-pages": "Selection"
+      "selected-pages": "Selection",
+      "selected-chapter": "Chapter"
     },
     "selectPagesFirst": "Select pages first",
     "selectedCount": "{{count}} selected pages",
@@ -213,7 +215,10 @@
     "stageCount_other": "{{count}} stages",
     "stages": "Stages",
     "stop": "Stop",
-    "stopProcessing": "Stop processing"
+    "stopProcessing": "Stop processing",
+    "selectedChapter": "Selected chapter",
+    "selectChapterFirst": "Open a chapter first",
+    "entireProjectDescriptionWorkspace": "Process every page in every chapter of this workspace."
   },
   "inspector": {
     "alignBottom": "Align bottom",
@@ -644,7 +649,13 @@
     "noText": "No text on this page.",
     "sfx": "Sound effect",
     "title": "Story",
-    "translate": "Translate {{name}}"
+    "translate": "Translate {{name}}",
+    "copySource": "Copy source",
+    "copied": "Copied",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "romaji": "Romaji",
+    "dragToReorder": "Drag to reorder"
   },
   "styles": {
     "clearOverrides": "Clear overrides",

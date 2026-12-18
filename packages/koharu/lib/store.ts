@@ -52,7 +52,7 @@ export interface Camera {
 /** The right pane's tabs. */
 export type Panel = 'layers' | 'story' | 'agent'
 export type StartView = 'projects' | 'workspaces' | 'gallery'
-export type PipelineScope = 'selected-pages' | 'project'
+export type PipelineScope = 'selected-pages' | 'selected-chapter' | 'project'
 export const pipelineStages: readonly Stage[] = ['detect', 'recognize', 'inpaint', 'translate']
 
 /** A pipeline run as the activity center shows it, from the pipeline's events. */
@@ -100,6 +100,8 @@ interface KoharuStore {
   panel: Panel
   /** The text whose Story entry the pointer is over, outlined on the canvas. */
   storyHover: LayerId | null
+  /** Whether Story shows romaji readings under Japanese source text. */
+  storyRomaji: boolean
   processingScope: PipelineScope
   processingStages: Stage[]
   settingsOpen: boolean
@@ -127,6 +129,7 @@ interface KoharuStore {
   selectPages: (pages: PageId[]) => void
   showPanel: (panel: Panel) => void
   setStoryHover: (layer: LayerId | null) => void
+  setStoryRomaji: (romaji: boolean) => void
   setProcessingScope: (scope: PipelineScope) => void
   setProcessingStages: (stages: Stage[]) => void
   setSettingsOpen: (open: boolean, tab?: string) => void
@@ -170,6 +173,7 @@ export const useKoharuStore = create<KoharuStore>()(
       stamp: { aligned: true },
       panel: 'layers',
       storyHover: null,
+      storyRomaji: true,
       processingScope: 'project',
       processingStages: [...pipelineStages],
       settingsOpen: false,
@@ -187,6 +191,7 @@ export const useKoharuStore = create<KoharuStore>()(
       selectPages: (selectedPages) => set({ selectedPages: [...new Set(selectedPages)] }),
       showPanel: (panel) => set({ panel, storyHover: null }),
       setStoryHover: (storyHover) => set({ storyHover }),
+      setStoryRomaji: (storyRomaji) => set({ storyRomaji }),
       setProcessingScope: (processingScope) => set({ processingScope }),
       setProcessingStages: (processingStages) => set({ processingStages }),
       setSettingsOpen: (settingsOpen, settingsTab = 'appearance') =>
@@ -233,6 +238,7 @@ export const useKoharuStore = create<KoharuStore>()(
         canvasColor,
         customCanvasColor,
         shortcuts,
+        storyRomaji,
         processingScope,
         processingStages,
         startView,
@@ -246,6 +252,7 @@ export const useKoharuStore = create<KoharuStore>()(
         canvasColor,
         customCanvasColor,
         shortcuts,
+        storyRomaji,
         processingScope,
         processingStages,
         startView,

@@ -181,7 +181,8 @@
       "translate": "翻訳",
       "update_layer": "レイヤーを変更",
       "update_style": "書体を更新",
-      "use_default_styles": "既定の書体を使用"
+      "use_default_styles": "既定の書体を使用",
+      "reorder_story": "Storyを並べ替え"
     },
     "title": "ヒストリー"
   },
@@ -199,7 +200,8 @@
     "scope": "範囲",
     "scopeShort": {
       "project": "プロジェクト",
-      "selected-pages": "選択範囲"
+      "selected-pages": "選択範囲",
+      "selected-chapter": "章"
     },
     "selectPagesFirst": "先にページを選択してください",
     "selectedCount": "選択中のページ: {{count}}件",
@@ -213,7 +215,10 @@
     "stageCount_other": "{{count}}工程",
     "stages": "工程",
     "stop": "停止",
-    "stopProcessing": "処理を停止"
+    "stopProcessing": "処理を停止",
+    "selectedChapter": "選択中のチャプター",
+    "selectChapterFirst": "先にチャプターを開いてください",
+    "entireProjectDescriptionWorkspace": "このワークスペースの全チャプターの全ページを処理します。"
   },
   "inspector": {
     "alignBottom": "下揃え",
@@ -644,7 +649,13 @@
     "noText": "このページにはテキストがありません。",
     "sfx": "効果音",
     "title": "ストーリー",
-    "translate": "{{name}}を翻訳"
+    "translate": "{{name}}を翻訳",
+    "copySource": "原文をコピー",
+    "copied": "コピーしました",
+    "moveUp": "上へ移動",
+    "moveDown": "下へ移動",
+    "romaji": "ローマ字",
+    "dragToReorder": "ドラッグして並べ替え"
   },
   "styles": {
     "clearOverrides": "オーバーライドを消去",

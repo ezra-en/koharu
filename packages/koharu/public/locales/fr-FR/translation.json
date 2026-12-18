@@ -181,7 +181,8 @@
       "translate": "Traduction",
       "update_layer": "Modifier le calque",
       "update_style": "Mettre à jour le style",
-      "use_default_styles": "Utiliser les styles par défaut"
+      "use_default_styles": "Utiliser les styles par défaut",
+      "reorder_story": "Reorder Story"
     },
     "title": "Historique"
   },
@@ -199,7 +200,8 @@
     "scope": "Portée",
     "scopeShort": {
       "project": "Projet",
-      "selected-pages": "Sélection"
+      "selected-pages": "Sélection",
+      "selected-chapter": "Chapter"
     },
     "selectPagesFirst": "Sélectionnez d’abord des pages",
     "selectedCount": "{{count}} pages sélectionnées",
@@ -213,7 +215,10 @@
     "stageCount_other": "{{count}} étapes",
     "stages": "Étapes",
     "stop": "Arrêter",
-    "stopProcessing": "Arrêter le traitement"
+    "stopProcessing": "Arrêter le traitement",
+    "selectedChapter": "Chapitre sélectionné",
+    "selectChapterFirst": "Ouvrez d'abord un chapitre",
+    "entireProjectDescriptionWorkspace": "Traiter chaque page de chaque chapitre de cet espace de travail."
   },
   "inspector": {
     "alignBottom": "Aligner en bas",
@@ -644,7 +649,13 @@
     "noText": "Aucun texte sur cette page.",
     "sfx": "Effet sonore",
     "title": "Histoire",
-    "translate": "Traduire {{name}}"
+    "translate": "Traduire {{name}}",
+    "copySource": "Copier la source",
+    "copied": "Copié",
+    "moveUp": "Monter",
+    "moveDown": "Descendre",
+    "romaji": "Romaji",
+    "dragToReorder": "Glisser pour réorganiser"
   },
   "styles": {
     "clearOverrides": "Effacer les remplacements",

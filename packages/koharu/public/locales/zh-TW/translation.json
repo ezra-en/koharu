@@ -181,7 +181,8 @@
       "translate": "翻譯",
       "update_layer": "變更圖層",
       "update_style": "更新書體",
-      "use_default_styles": "使用預設書體"
+      "use_default_styles": "使用預設書體",
+      "reorder_story": "重排 Story"
     },
     "title": "步驟記錄"
   },
@@ -199,7 +200,8 @@
     "scope": "範圍",
     "scopeShort": {
       "project": "專案",
-      "selected-pages": "選取範圍"
+      "selected-pages": "選取範圍",
+      "selected-chapter": "章節"
     },
     "selectPagesFirst": "請先選擇頁面",
     "selectedCount": "已選擇 {{count}} 個頁面",
@@ -213,7 +215,10 @@
     "stageCount_other": "{{count}} 個階段",
     "stages": "階段",
     "stop": "停止",
-    "stopProcessing": "停止處理"
+    "stopProcessing": "停止處理",
+    "selectedChapter": "所選章節",
+    "selectChapterFirst": "請先開啟一個章節",
+    "entireProjectDescriptionWorkspace": "處理此工作區中所有章節的所有頁面。"
   },
   "inspector": {
     "alignBottom": "底端對齊",
@@ -644,7 +649,13 @@
     "noText": "此頁面沒有文字。",
     "sfx": "音效",
     "title": "故事",
-    "translate": "翻譯 {{name}}"
+    "translate": "翻譯 {{name}}",
+    "copySource": "複製原文",
+    "copied": "已複製",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "romaji": "羅馬字",
+    "dragToReorder": "拖曳重新排序"
   },
   "styles": {
     "clearOverrides": "清除覆寫",

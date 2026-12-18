@@ -181,7 +181,8 @@
       "translate": "Traducción",
       "update_layer": "Cambiar capa",
       "update_style": "Actualizar estilo",
-      "use_default_styles": "Usar estilos predeterminados"
+      "use_default_styles": "Usar estilos predeterminados",
+      "reorder_story": "Reorder Story"
     },
     "title": "Historia"
   },
@@ -199,7 +200,8 @@
     "scope": "Ámbito",
     "scopeShort": {
       "project": "Proyecto",
-      "selected-pages": "Selección"
+      "selected-pages": "Selección",
+      "selected-chapter": "Chapter"
     },
     "selectPagesFirst": "Primero selecciona páginas",
     "selectedCount": "{{count}} páginas seleccionadas",
@@ -213,7 +215,10 @@
     "stageCount_other": "{{count}} etapas",
     "stages": "Etapas",
     "stop": "Detener",
-    "stopProcessing": "Detener procesamiento"
+    "stopProcessing": "Detener procesamiento",
+    "selectedChapter": "Capítulo seleccionado",
+    "selectChapterFirst": "Abre primero un capítulo",
+    "entireProjectDescriptionWorkspace": "Procesar cada página de cada capítulo de este espacio de trabajo."
   },
   "inspector": {
     "alignBottom": "Alinear abajo",
@@ -644,7 +649,13 @@
     "noText": "No hay texto en esta página.",
     "sfx": "Efecto de sonido",
     "title": "Guion",
-    "translate": "Traducir {{name}}"
+    "translate": "Traducir {{name}}",
+    "copySource": "Copiar original",
+    "copied": "Copiado",
+    "moveUp": "Subir",
+    "moveDown": "Bajar",
+    "romaji": "Romaji",
+    "dragToReorder": "Arrastra para reordenar"
   },
   "styles": {
     "clearOverrides": "Borrar modificaciones",

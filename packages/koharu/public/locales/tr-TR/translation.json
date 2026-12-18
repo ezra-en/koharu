@@ -181,7 +181,8 @@
       "translate": "Çeviri",
       "update_layer": "Katmanı değiştir",
       "update_style": "Stili güncelle",
-      "use_default_styles": "Varsayılan stilleri kullan"
+      "use_default_styles": "Varsayılan stilleri kullan",
+      "reorder_story": "Reorder Story"
     },
     "title": "Geçmiş"
   },
@@ -199,7 +200,8 @@
     "scope": "Kapsam",
     "scopeShort": {
       "project": "Proje",
-      "selected-pages": "Seçim"
+      "selected-pages": "Seçim",
+      "selected-chapter": "Chapter"
     },
     "selectPagesFirst": "Önce sayfaları seçin",
     "selectedCount": "{{count}} sayfa seçildi",
@@ -213,7 +215,10 @@
     "stageCount_other": "{{count}} aşama",
     "stages": "Aşamalar",
     "stop": "Durdur",
-    "stopProcessing": "İşlemeyi durdur"
+    "stopProcessing": "İşlemeyi durdur",
+    "selectedChapter": "Seçili bölüm",
+    "selectChapterFirst": "Önce bir bölüm açın",
+    "entireProjectDescriptionWorkspace": "Bu çalışma alanındaki her bölümün her sayfasını işleyin."
   },
   "inspector": {
     "alignBottom": "Alta hizala",
@@ -644,7 +649,13 @@
     "noText": "Bu sayfada metin yok.",
     "sfx": "Ses efekti",
     "title": "Hikâye",
-    "translate": "{{name}} öğesini çevir"
+    "translate": "{{name}} öğesini çevir",
+    "copySource": "Kaynağı kopyala",
+    "copied": "Kopyalandı",
+    "moveUp": "Yukarı taşı",
+    "moveDown": "Aşağı taşı",
+    "romaji": "Romaji",
+    "dragToReorder": "Yeniden sıralamak için sürükleyin"
   },
   "styles": {
     "clearOverrides": "Geçersiz kılmaları temizle",

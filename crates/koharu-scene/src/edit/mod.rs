@@ -146,6 +146,10 @@ pub enum Op {
     /// characters or set ruby over them. The spans are the whole text in order,
     /// and a value a span's `attributes` leave out comes from the text's style.
     SetRichText { layer: Ref, spans: Vec<Span> },
+    /// Set the page's Story order: the text-bearing layers (blocks and text
+    /// layers) in the order Story lists and the canvas numbers them. Layers
+    /// `order` omits keep their previous order after those it names.
+    SetStoryOrder { page: Ref, order: Vec<LayerId> },
     /// Set one attribute of a layer, or remove it when `value` is null.
     /// Attributes are data for tools: provenance goes under `c2pa`, by step.
     SetAttribute {
@@ -402,6 +406,7 @@ impl Run<'_, '_> {
             Op::FlipLayer { layer, axis } => self.flip_layer(index, layer, *axis),
             Op::SetText { layer, text } => self.set_text(index, layer, text),
             Op::SetRichText { layer, spans } => self.set_rich_text(index, layer, spans),
+            Op::SetStoryOrder { page, order } => self.set_story_order(index, page, order),
             Op::SetAttribute {
                 layer,
                 namespace,

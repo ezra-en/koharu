@@ -17,7 +17,8 @@ import { MenuPanel } from '@/components/controls/MenuPanel'
 import { ModelPicker } from '@/components/controls/ModelPicker'
 import { OutputPicker } from '@/components/controls/OutputPicker'
 import { modelName, vendorOf } from '@/lib/models'
-import { send, useModels, usePreferences, useSavePreferences } from '@/lib/queries'
+import { send, useModels, usePreferences, useSavePreferences, useWorkspace } from '@/lib/queries'
+import { useQueue } from '@/lib/queue'
 import { pipelineStages, useKoharuStore, type PipelineScope } from '@/lib/store'
 import { languageName } from '@/lib/translation'
 import {
@@ -47,8 +48,18 @@ export function InferenceControl({
   const setStages = useKoharuStore((state) => state.setProcessingStages)
   const jobs = useKoharuStore((state) => state.jobs)
   const selectedPages = useKoharuStore((state) => state.selectedPages)
-  const running = Object.values(jobs).find((job) => job.state === 'running') ?? null
-  const unavailable = scope === 'selected-pages' && selectedPages.length === 0
+  const workspace = useWorkspace().data
+  const queueRunning = useQueue((state) => state.status === 'running')
+  const jobRunning = Object.values(jobs).some((job) => job.state === 'running')
+  const running = jobRunning || queueRunning
+  const unavailable =
+    (scope === 'selected-pages' && selectedPages.length === 0) ||
+    (scope === 'selected-chapter' && !workspace?.open)
+
+  const stop = () => {
+    if (queueRunning) useQueue.getState().cancel()
+    else send(commands.stopPipeline)
+  }
 
   return (
     <div className='flex items-center gap-1'>
@@ -56,7 +67,9 @@ export function InferenceControl({
         scope={scope}
         stages={stages}
         selectionCount={selectedPages.length}
-        running={Boolean(running)}
+        chapterName={workspace?.open ?? null}
+        hasWorkspace={(workspace?.chapters.length ?? 0) > 0}
+        running={running}
         onScopeChange={setScope}
         onStagesChange={setStages}
       />
@@ -70,7 +83,7 @@ export function InferenceControl({
         )}
         disabled={(disabled || unavailable) && !running}
         aria-label={running ? t('inference.stopProcessing') : t('inference.runProcessing')}
-        onClick={running ? () => send(commands.stopPipeline) : () => onRun(scope, stages)}
+        onClick={running ? stop : () => onRun(scope, stages)}
       >
         {running ? <Square className='size-3 fill-current' /> : <Play className='size-3' />}
         <span>{running ? t('inference.stop') : t('inference.run')}</span>
@@ -83,6 +96,8 @@ function RuntimeSelector({
   scope,
   stages,
   selectionCount,
+  chapterName,
+  hasWorkspace,
   running,
   onScopeChange,
   onStagesChange,
@@ -90,6 +105,8 @@ function RuntimeSelector({
   scope: PipelineScope
   stages: Stage[]
   selectionCount: number
+  chapterName: string | null
+  hasWorkspace: boolean
   running: boolean
   onScopeChange: (scope: PipelineScope) => void
   onStagesChange: (stages: Stage[]) => void
@@ -242,9 +259,21 @@ function RuntimeSelector({
                 onSelect={chooseScope}
               />
               <SelectorOption
+                value='selected-chapter'
+                label={t('inference.selectedChapter')}
+                detail={chapterName ?? t('inference.selectChapterFirst')}
+                selected={scope === 'selected-chapter'}
+                disabled={chapterName === null}
+                onSelect={chooseScope}
+              />
+              <SelectorOption
                 value='project'
                 label={t('inference.entireProject')}
-                detail={t('inference.entireProjectDescription')}
+                detail={
+                  hasWorkspace
+                    ? t('inference.entireProjectDescriptionWorkspace')
+                    : t('inference.entireProjectDescription')
+                }
                 selected={scope === 'project'}
                 onSelect={chooseScope}
               />

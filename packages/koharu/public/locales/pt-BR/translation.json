@@ -181,7 +181,8 @@
       "translate": "Tradução",
       "update_layer": "Alterar camada",
       "update_style": "Atualizar estilo",
-      "use_default_styles": "Usar estilos padrão"
+      "use_default_styles": "Usar estilos padrão",
+      "reorder_story": "Reorder Story"
     },
     "title": "Histórico"
   },
@@ -199,7 +200,8 @@
     "scope": "Escopo",
     "scopeShort": {
       "project": "Projeto",
-      "selected-pages": "Seleção"
+      "selected-pages": "Seleção",
+      "selected-chapter": "Chapter"
     },
     "selectPagesFirst": "Selecione páginas primeiro",
     "selectedCount": "{{count}} páginas selecionadas",
@@ -213,7 +215,10 @@
     "stageCount_other": "{{count}} etapas",
     "stages": "Etapas",
     "stop": "Parar",
-    "stopProcessing": "Parar processamento"
+    "stopProcessing": "Parar processamento",
+    "selectedChapter": "Capítulo selecionado",
+    "selectChapterFirst": "Abra um capítulo primeiro",
+    "entireProjectDescriptionWorkspace": "Processar cada página de cada capítulo deste espaço de trabalho."
   },
   "inspector": {
     "alignBottom": "Alinhar embaixo",
@@ -644,7 +649,13 @@
     "noText": "Não há texto nesta página.",
     "sfx": "Efeito sonoro",
     "title": "História",
-    "translate": "Traduzir {{name}}"
+    "translate": "Traduzir {{name}}",
+    "copySource": "Copiar original",
+    "copied": "Copiado",
+    "moveUp": "Mover para cima",
+    "moveDown": "Mover para baixo",
+    "romaji": "Romaji",
+    "dragToReorder": "Arraste para reordenar"
   },
   "styles": {
     "clearOverrides": "Limpar substituições",

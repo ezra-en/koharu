@@ -1,7 +1,12 @@
 //! Page ops.
 
+use std::collections::HashSet;
+
 use super::Run;
-use crate::{Background, Created, Error, Hash, Page, PageId, Rect, Ref, Result, Size};
+use crate::{
+    Background, Content, Created, Error, Hash, Layer, LayerId, Page, PageId, Rect, Ref, Result,
+    Size,
+};
 
 impl Run<'_, '_> {
     #[allow(clippy::too_many_arguments)]
@@ -53,6 +58,7 @@ impl Run<'_, '_> {
                 background,
                 name: name.map(str::to_owned),
                 layers: Vec::new(),
+                story: Vec::new(),
             },
         );
         self.created.push(Created::Page { id, label });
@@ -146,6 +152,55 @@ impl Run<'_, '_> {
         }
         self.project.pages.remove(&id);
         self.project.order.retain(|page| *page != id);
+        Ok(())
+    }
+}
+
+impl Run<'_, '_> {
+    pub(super) fn set_story_order(
+        &mut self,
+        op: usize,
+        page: &Ref,
+        order: &[LayerId],
+    ) -> Result<()> {
+        let id = self.page(page)?;
+        fn collect(layers: &[Layer], out: &mut Vec<LayerId>) {
+            for layer in layers {
+                if matches!(layer.content, Content::Block(_) | Content::Text(_)) {
+                    out.push(layer.id);
+                }
+                collect(&layer.children, out);
+            }
+        }
+        let page_ref = self.project.pages.get(&id).expect("the page exists");
+        let mut tree = Vec::new();
+        collect(&page_ref.layers, &mut tree);
+        let existing: HashSet<LayerId> = tree.iter().copied().collect();
+        let mut seen = HashSet::new();
+        let mut final_order = Vec::with_capacity(tree.len());
+        for &layer in order {
+            if !existing.contains(&layer) {
+                return Err(Error::invalid(
+                    op,
+                    format!("layer {layer} isn't a text of the page"),
+                ));
+            }
+            if !seen.insert(layer) {
+                return Err(Error::invalid(
+                    op,
+                    format!("layer {layer} appears twice in the story order"),
+                ));
+            }
+            final_order.push(layer);
+        }
+        let page = self.project.pages.get_mut(&id).expect("the page exists");
+        let current = page.story.clone();
+        for &layer in current.iter().chain(tree.iter()) {
+            if existing.contains(&layer) && seen.insert(layer) {
+                final_order.push(layer);
+            }
+        }
+        page.story = final_order;
         Ok(())
     }
 }

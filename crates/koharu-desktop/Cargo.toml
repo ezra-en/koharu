@@ -45,6 +45,7 @@ parking_lot = { workspace = true }
 rars = { workspace = true }
 rayon = { workspace = true }
 rfd = { workspace = true }
+sabiyomi = "0.1.0"
 reqwest = { workspace = true }
 rig-agent = { workspace = true }
 rig-core = { workspace = true }

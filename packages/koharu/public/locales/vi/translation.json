@@ -181,7 +181,8 @@
       "translate": "Dịch văn bản",
       "update_layer": "Sửa lớp",
       "update_style": "Cập nhật kiểu chữ",
-      "use_default_styles": "Dùng kiểu chữ mặc định"
+      "use_default_styles": "Dùng kiểu chữ mặc định",
+      "reorder_story": "Reorder Story"
     },
     "title": "Lịch sử"
   },
@@ -199,7 +200,8 @@
     "scope": "Phạm vi",
     "scopeShort": {
       "project": "Dự án",
-      "selected-pages": "Trang đã chọn"
+      "selected-pages": "Trang đã chọn",
+      "selected-chapter": "Chapter"
     },
     "selectPagesFirst": "Hãy chọn trang trước",
     "selectedCount": "Đã chọn {{count}} trang",
@@ -213,7 +215,10 @@
     "stageCount_other": "{{count}} bước",
     "stages": "Các bước",
     "stop": "Dừng",
-    "stopProcessing": "Dừng xử lý"
+    "stopProcessing": "Dừng xử lý",
+    "selectedChapter": "Chương đã chọn",
+    "selectChapterFirst": "Hãy mở một chương trước",
+    "entireProjectDescriptionWorkspace": "Xử lý mọi trang trong mọi chương của không gian làm việc này."
   },
   "inspector": {
     "alignBottom": "Căn dưới",
@@ -644,7 +649,13 @@
     "noText": "Trang này chưa có văn bản.",
     "sfx": "Chữ hiệu ứng",
     "title": "Lời thoại",
-    "translate": "Dịch {{name}}"
+    "translate": "Dịch {{name}}",
+    "copySource": "Sao chép nguồn",
+    "copied": "Đã sao chép",
+    "moveUp": "Di chuyển lên",
+    "moveDown": "Di chuyển xuống",
+    "romaji": "Romaji",
+    "dragToReorder": "Kéo để sắp xếp lại"
   },
   "styles": {
     "clearOverrides": "Xóa định dạng riêng",

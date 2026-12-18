@@ -905,6 +905,12 @@ export type Op =
    */
   | { op: 'set_rich_text'; layer: Ref; spans: Span[] }
   /**
+   *  Set the page's Story order: the text-bearing layers (blocks and text
+   *  layers) in the order Story lists and the canvas numbers them. Layers
+   *  `order` omits keep their previous order after those it names.
+   */
+  | { op: 'set_story_order'; page: Ref; order: LayerId[] }
+  /**
    *  Set one attribute of a layer, or remove it when `value` is null.
    *  Attributes are data for tools: provenance goes under `c2pa`, by step.
    */
@@ -965,6 +971,12 @@ export type Page = {
   name?: string | null
   /**  Drawn first to last. */
   layers: Layer[]
+  /**
+   *  Explicit Story/reading order of the page's text-bearing layers (blocks
+   *  and text layers, hidden ones included). Empty follows the layer tree's
+   *  depth-first order, as before it was arranged.
+   */
+  story?: LayerId[]
 }
 
 export type PageChanges = {
@@ -1755,6 +1767,9 @@ export const commands = {
   /** Whether the Story panel shows, and the text whose entry the pointer is on, which the canvas numbers and outlines. */
   setStory: (story: Story) =>
     runner('set_story', (options) => invoke<null>('set_story', { story }, options)),
+  /** Approximation of Japanese readings as spaced Hepburn romaji. Kana are exact, kanji readings come from IPADIC and can be wrong for names or unusual contexts; Latin text passes through unchanged. */
+  romaji: (text: string) =>
+    runner('romaji', (options) => invoke<string>('romaji', { text }, options)),
   /** Whether the page shows its scan alone, as Lightroom's Before view shows a photo without its edits. */
   setOriginal: (original: boolean) =>
     runner('set_original', (options) => invoke<null>('set_original', { original }, options)),

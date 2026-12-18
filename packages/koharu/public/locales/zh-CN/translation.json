@@ -181,7 +181,8 @@
       "translate": "翻译",
       "update_layer": "更改图层",
       "update_style": "更新书体",
-      "use_default_styles": "使用默认书体"
+      "use_default_styles": "使用默认书体",
+      "reorder_story": "重排 Story"
     },
     "title": "历史记录"
   },
@@ -199,7 +200,8 @@
     "scope": "范围",
     "scopeShort": {
       "project": "项目",
-      "selected-pages": "所选内容"
+      "selected-pages": "所选内容",
+      "selected-chapter": "章节"
     },
     "selectPagesFirst": "请先选择页面",
     "selectedCount": "已选择 {{count}} 个页面",
@@ -213,7 +215,10 @@
     "stageCount_other": "{{count}} 个阶段",
     "stages": "阶段",
     "stop": "停止",
-    "stopProcessing": "停止处理"
+    "stopProcessing": "停止处理",
+    "selectedChapter": "所选章节",
+    "selectChapterFirst": "请先打开一个章节",
+    "entireProjectDescriptionWorkspace": "处理此工作区中所有章节的所有页面。"
   },
   "inspector": {
     "alignBottom": "底端对齐",
@@ -644,7 +649,13 @@
     "noText": "此页面上没有文字。",
     "sfx": "音效",
     "title": "故事",
-    "translate": "翻译 {{name}}"
+    "translate": "翻译 {{name}}",
+    "copySource": "复制原文",
+    "copied": "已复制",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "romaji": "罗马字",
+    "dragToReorder": "拖动重新排序"
   },
   "styles": {
     "clearOverrides": "清除覆盖",

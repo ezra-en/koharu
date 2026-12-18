@@ -181,7 +181,8 @@
       "translate": "الترجمة",
       "update_layer": "تغيير الطبقة",
       "update_style": "تحديث النمط",
-      "use_default_styles": "استخدام الأنماط الافتراضية"
+      "use_default_styles": "استخدام الأنماط الافتراضية",
+      "reorder_story": "Reorder Story"
     },
     "title": "السجل"
   },
@@ -199,7 +200,8 @@
     "scope": "النطاق",
     "scopeShort": {
       "project": "مشروع",
-      "selected-pages": "التحديد"
+      "selected-pages": "التحديد",
+      "selected-chapter": "Chapter"
     },
     "selectPagesFirst": "حدّد الصفحات أولًا",
     "selectedCount": "{{count}} من الصفحات المحدّدة",
@@ -213,7 +215,10 @@
     "stageCount_other": "{{count}} من المراحل",
     "stages": "المراحل",
     "stop": "إيقاف",
-    "stopProcessing": "إيقاف المعالجة"
+    "stopProcessing": "إيقاف المعالجة",
+    "selectedChapter": "الفصل المحدد",
+    "selectChapterFirst": "افتح فصلاً أولاً",
+    "entireProjectDescriptionWorkspace": "معالجة كل صفحة في كل فصل من مساحة العمل هذه."
   },
   "inspector": {
     "alignBottom": "محاذاة للأسفل",
@@ -644,7 +649,13 @@
     "noText": "لا يوجد نص في هذه الصفحة.",
     "sfx": "مؤثر صوتي",
     "title": "القصة",
-    "translate": "ترجمة {{name}}"
+    "translate": "ترجمة {{name}}",
+    "copySource": "نسخ المصدر",
+    "copied": "تم النسخ",
+    "moveUp": "تحريك لأعلى",
+    "moveDown": "تحريك لأسفل",
+    "romaji": "روماجي",
+    "dragToReorder": "اسحب لإعادة الترتيب"
   },
   "styles": {
     "clearOverrides": "مسح التجاوزات",

@@ -181,7 +181,8 @@
       "translate": "Перевод",
       "update_layer": "Изменение слоя",
       "update_style": "Обновление стиля",
-      "use_default_styles": "Стили по умолчанию"
+      "use_default_styles": "Стили по умолчанию",
+      "reorder_story": "Reorder Story"
     },
     "title": "История"
   },
@@ -199,7 +200,8 @@
     "scope": "Область",
     "scopeShort": {
       "project": "Проект",
-      "selected-pages": "Выбранное"
+      "selected-pages": "Выбранное",
+      "selected-chapter": "Chapter"
     },
     "selectPagesFirst": "Сначала выберите страницы",
     "selectedCount": "Выбрано страниц: {{count}}",
@@ -213,7 +215,10 @@
     "stageCount_other": "Этапов: {{count}}",
     "stages": "Этапы",
     "stop": "Остановить",
-    "stopProcessing": "Остановить обработку"
+    "stopProcessing": "Остановить обработку",
+    "selectedChapter": "Выбранная глава",
+    "selectChapterFirst": "Сначала откройте главу",
+    "entireProjectDescriptionWorkspace": "Обработать каждую страницу в каждой главе этого рабочего пространства."
   },
   "inspector": {
     "alignBottom": "Выровнять по нижнему краю",
@@ -644,7 +649,13 @@
     "noText": "На этой странице нет текста.",
     "sfx": "Звуковой эффект",
     "title": "Сценарий",
-    "translate": "Перевести {{name}}"
+    "translate": "Перевести {{name}}",
+    "copySource": "Копировать оригинал",
+    "copied": "Скопировано",
+    "moveUp": "Переместить вверх",
+    "moveDown": "Переместить вниз",
+    "romaji": "Ромадзи",
+    "dragToReorder": "Перетащите, чтобы изменить порядок"
   },
   "styles": {
     "clearOverrides": "Сбросить переопределения",

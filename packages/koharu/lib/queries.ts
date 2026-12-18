@@ -179,6 +179,20 @@ export function usePage(enabled = true) {
   return useQuery({ ...pageQuery, enabled })
 }
 
+const romajiKey = ['romaji'] as const
+
+/** Spaced Hepburn romaji for a line of Japanese source text (approximate readings). */
+export function useRomaji(text: string, enabled = true) {
+  const japanese = /[\u3040-\u30ff\u3400-\u9fff]/.test(text)
+  return useQuery({
+    queryKey: [...romajiKey, text],
+    queryFn: () => commands.romaji(text),
+    enabled: enabled && japanese && text.trim().length > 0,
+    staleTime: Number.POSITIVE_INFINITY,
+    gcTime: 30 * 60 * 1000,
+  })
+}
+
 /** A page with its layers, and its texts in the scene's reading order, as Story lists them. */
 export function usePageStory(page: PageId, enabled = true) {
   return useQuery({
