@@ -39,6 +39,21 @@ function page(id: string, layers: Layer[], story: string[]): Page {
   return { id, size: { width: 100, height: 100 }, background: null, layers, story }
 }
 
+/** A layout rectangle at `top` of `height` in a 200-wide column, with its bottom set. */
+function rect(top: number, height: number): DOMRect {
+  return {
+    x: 0,
+    y: top,
+    top,
+    left: 0,
+    right: 200,
+    bottom: top + height,
+    width: 200,
+    height,
+    toJSON: () => ({}),
+  }
+}
+
 function show(ids: string[]) {
   queryClient.setQueryData(projectKey, project(ids))
   for (const id of ids) {
@@ -113,24 +128,52 @@ describe('StoryPanel', () => {
 
     await screen.findAllByRole('button', { name: 'Move down' })
     const handles = container.querySelectorAll('[data-drag-handle]')
-    const rows = container.querySelectorAll('[data-story-text]')
+    const rows = container.querySelectorAll<HTMLElement>('[data-story-text]')
     expect(handles).toHaveLength(2)
     expect(rows).toHaveLength(2)
+    vi.spyOn(rows[0]!.parentElement!, 'getBoundingClientRect').mockReturnValue(rect(0, 100))
+    vi.spyOn(rows[0]!, 'getBoundingClientRect').mockReturnValue(rect(0, 44))
+    vi.spyOn(rows[1]!, 'getBoundingClientRect').mockReturnValue(rect(48, 48))
 
-    const dataTransfer = {
-      effectAllowed: 'none',
-      dropEffect: 'none',
-      setData: vi.fn(),
-      getData: vi.fn(),
-    }
-    fireEvent.dragStart(handles[1]!, { dataTransfer })
-    fireEvent.dragOver(rows[0]!, { dataTransfer, clientY: 0 })
-    fireEvent.drop(rows[0]!, { dataTransfer, clientY: 0 })
+    fireEvent.pointerDown(handles[1]!, { button: 0, pointerId: 1, clientY: 60 })
+    fireEvent.pointerMove(window, { clientY: 10 })
+    expect(container.querySelector('[data-drop-edge="before"]')).toBeInTheDocument()
+    fireEvent.pointerUp(window)
 
     await waitFor(() =>
       expect(edit).toHaveBeenCalledWith({
         label: 'reorder_story',
         ops: [{ op: 'set_story_order', page: 'p1', order: ['b2', 'b1'] }],
+      }),
+    )
+  })
+
+  it('targets the gap between rows as the upper row’s lower edge', async () => {
+    const edit = vi.spyOn(commands, 'edit').mockResolvedValue({} as never)
+    const { container } = story(
+      [block('b1', '一'), block('b2', '二'), block('b3', '三')],
+      ['b1', 'b2', 'b3'],
+    )
+
+    await screen.findAllByRole('button', { name: 'Move down' })
+    const handles = container.querySelectorAll('[data-drag-handle]')
+    const rows = container.querySelectorAll<HTMLElement>('[data-story-text]')
+    expect(handles).toHaveLength(3)
+    vi.spyOn(rows[0]!.parentElement!, 'getBoundingClientRect').mockReturnValue(rect(0, 140))
+    vi.spyOn(rows[0]!, 'getBoundingClientRect').mockReturnValue(rect(0, 40))
+    vi.spyOn(rows[1]!, 'getBoundingClientRect').mockReturnValue(rect(44, 44))
+    vi.spyOn(rows[2]!, 'getBoundingClientRect').mockReturnValue(rect(92, 44))
+
+    fireEvent.pointerDown(handles[2]!, { button: 0, pointerId: 1, clientY: 110 })
+    // 42 is in the 4px gap between rows 0 (ends at 40) and 1 (starts at 44): after row 0.
+    fireEvent.pointerMove(window, { clientY: 42 })
+    expect(rows[0]!.querySelector('[data-drop-edge="after"]')).toBeInTheDocument()
+    fireEvent.pointerUp(window)
+
+    await waitFor(() =>
+      expect(edit).toHaveBeenCalledWith({
+        label: 'reorder_story',
+        ops: [{ op: 'set_story_order', page: 'p1', order: ['b1', 'b3', 'b2'] }],
       }),
     )
   })

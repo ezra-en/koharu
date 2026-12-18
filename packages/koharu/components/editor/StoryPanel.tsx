@@ -11,7 +11,14 @@ import {
   Languages,
   MoreHorizontal,
 } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type PointerEvent as ReactPointerEvent,
+} from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { CommitTextarea } from '@/components/controls/CommitTextarea'
@@ -189,10 +196,25 @@ function StoryPage({
   const data = usePageStory(page).data
   const show = useShowPage()
   const [copied, setCopied] = useState(false)
-  // Drag-and-drop reorder within this page's Story: the text being dragged, and the row and
-  // edge the pointer is over, which draws the insertion line.
+  // Drag-and-drop reorder within this page's Story, driven by pointer events so it works in
+  // the desktop's CEF view where native HTML drags don't start. `dragging` is the text being
+  // dragged; `drop` is the row and edge the pointer is over, which draws the insertion line.
+  const rowsRef = useRef<HTMLDivElement>(null)
+  const drag = useRef<{ from: number; cleanup: () => void } | null>(null)
+  const dropRef = useRef<{ index: number; after: boolean } | null>(null)
   const [dragging, setDragging] = useState<number | null>(null)
-  const [drop, setDrop] = useState<{ index: number; after: boolean } | null>(null)
+  const [drop, setDropState] = useState<{ index: number; after: boolean } | null>(null)
+  const setDrop = (next: { index: number; after: boolean } | null) => {
+    const current = dropRef.current
+    if (
+      current === next ||
+      (current && next && current.index === next.index && current.after === next.after)
+    ) {
+      return
+    }
+    dropRef.current = next
+    setDropState(next)
+  }
   // The scene's order, each text found in the page as it shows; one the page doesn't have yet,
   // between the two reads of a change, waits for the next.
   const texts = useMemo(
@@ -234,14 +256,66 @@ function StoryPage({
     const insert = over + (after ? 1 : 0)
     return from < insert ? insert - 1 : insert
   }
-  const endDrag = () => {
-    setDragging(null)
-    setDrop(null)
+  // The row the pointer at `y` would drop at: the one under it, or the nearer one in a gap,
+  // with whether `y` is below its midpoint. None outside this page's rows.
+  const dropTarget = (y: number) => {
+    const root = rowsRef.current
+    if (!root) return null
+    const bounds = root.getBoundingClientRect()
+    if (y < bounds.top || y > bounds.bottom) return null
+    const rows = Array.from(root.querySelectorAll<HTMLElement>('[data-story-text]'))
+    let target: { index: number; after: boolean; distance: number } | null = null
+    for (let index = 0; index < rows.length; index++) {
+      const rect = rows[index]!.getBoundingClientRect()
+      const distance = y < rect.top ? rect.top - y : y > rect.bottom ? y - rect.bottom : 0
+      if (!target || distance < target.distance) {
+        target = { index, after: y > rect.top + rect.height / 2, distance }
+      }
+    }
+    return target ? { index: target.index, after: target.after } : null
   }
-  const dropOn = (over: number, after: boolean) => {
-    if (dragging === null || dragging === over) return endDrag()
-    reorder(dragging, dropAt(dragging, over, after))
-    endDrag()
+  const finishDrag = (commit: boolean) => {
+    const active = drag.current
+    if (!active) return
+    active.cleanup()
+    drag.current = null
+    const target = dropRef.current
+    if (commit && target && target.index !== active.from) {
+      reorder(active.from, dropAt(active.from, target.index, target.after))
+    }
+    setDrop(null)
+    setDragging(null)
+  }
+  const startDrag = (index: number, event: ReactPointerEvent<HTMLElement>) => {
+    if (event.button !== 0 || drag.current) return
+    event.preventDefault()
+    try {
+      event.currentTarget.setPointerCapture(event.pointerId)
+    } catch {
+      // The window listeners still follow the pointer when capture isn't available.
+    }
+    // The window hears the pointer wherever it goes, even past this row or the window's edge.
+    const move = (moveEvent: PointerEvent) => {
+      const active = drag.current
+      if (!active) return
+      const target = dropTarget(moveEvent.clientY)
+      setDrop(target && target.index !== active.from ? target : null)
+    }
+    const up = () => finishDrag(true)
+    const cancel = () => finishDrag(false)
+    const cleanup = () => {
+      window.removeEventListener('pointermove', move)
+      window.removeEventListener('pointerup', up)
+      window.removeEventListener('pointercancel', cancel)
+      window.removeEventListener('blur', cancel)
+    }
+    window.addEventListener('pointermove', move)
+    window.addEventListener('pointerup', up)
+    window.addEventListener('pointercancel', cancel)
+    window.addEventListener('blur', cancel)
+    drag.current = { from: index, cleanup }
+    setDrop(null)
+    setDragging(index)
   }
 
   // Measured once its texts are in, so their height is the page's first measurement, which the
@@ -285,40 +359,34 @@ function StoryPage({
           </Tooltip>
         )}
       </div>
-      {texts.map(({ layer, locked }, index) => (
-        <StoryText
-          key={layer.id}
-          page={page}
-          shown={shown}
-          number={index + 1}
-          layer={layer}
-          locked={locked}
-          canMoveUp={index > 0}
-          canMoveDown={index < texts.length - 1}
-          onMoveUp={() => reorder(index, index - 1)}
-          onMoveDown={() => reorder(index, index + 1)}
-          dragging={dragging === index}
-          drop={
-            dragging !== null && dragging !== index && drop?.index === index
-              ? drop.after
-                ? 'after'
-                : 'before'
-              : null
-          }
-          onDragStart={() => setDragging(index)}
-          onDragEnd={endDrag}
-          onDragOver={(after) => {
-            if (dragging === null || dragging === index) return
-            setDrop((current) =>
-              current?.index === index && current.after === after ? current : { index, after },
-            )
-          }}
-          onDrop={(after) => dropOn(index, after)}
-        />
-      ))}
-      {data && texts.length === 0 && (
-        <p className='px-1 text-[10px] leading-4 text-muted-foreground'>{t('story.noText')}</p>
-      )}
+      <div ref={rowsRef} className='grid gap-1'>
+        {texts.map(({ layer, locked }, index) => (
+          <StoryText
+            key={layer.id}
+            page={page}
+            shown={shown}
+            number={index + 1}
+            layer={layer}
+            locked={locked}
+            canMoveUp={index > 0}
+            canMoveDown={index < texts.length - 1}
+            onMoveUp={() => reorder(index, index - 1)}
+            onMoveDown={() => reorder(index, index + 1)}
+            dragging={dragging === index}
+            drop={
+              dragging !== null && dragging !== index && drop?.index === index
+                ? drop.after
+                  ? 'after'
+                  : 'before'
+                : null
+            }
+            onDragStart={(event) => startDrag(index, event)}
+          />
+        ))}
+        {data && texts.length === 0 && (
+          <p className='px-1 text-[10px] leading-4 text-muted-foreground'>{t('story.noText')}</p>
+        )}
+      </div>
     </section>
   )
 }
@@ -355,9 +423,6 @@ function StoryText({
   dragging,
   drop,
   onDragStart,
-  onDragEnd,
-  onDragOver,
-  onDrop,
 }: {
   page: PageId
   /** Its page is the one the canvas shows. */
@@ -373,11 +438,7 @@ function StoryText({
   dragging: boolean
   /** Which edge of this row a drag over it would insert at, drawn as a line. */
   drop: 'before' | 'after' | null
-  onDragStart: () => void
-  onDragEnd: () => void
-  /** Reports whether the pointer is below the row's midpoint, as after it. */
-  onDragOver: (after: boolean) => void
-  onDrop: (after: boolean) => void
+  onDragStart: (event: ReactPointerEvent<HTMLElement>) => void
 }) {
   const { t } = useTranslation()
   const ids = isBlockLayer(layer)
@@ -433,22 +494,11 @@ function StoryText({
       // The canvas outlines only the texts of the page it shows.
       onPointerEnter={() => shown && setStoryHover(layer.id)}
       onPointerLeave={() => setStoryHover(null)}
-      onDragOver={(event) => {
-        if (dragging) return
-        event.preventDefault()
-        event.dataTransfer.dropEffect = 'move'
-        const rect = event.currentTarget.getBoundingClientRect()
-        onDragOver(event.clientY > rect.top + rect.height / 2)
-      }}
-      onDrop={(event) => {
-        event.preventDefault()
-        const rect = event.currentTarget.getBoundingClientRect()
-        onDrop(event.clientY > rect.top + rect.height / 2)
-      }}
     >
       {drop && (
         <div
           aria-hidden='true'
+          data-drop-edge={drop}
           className={cn(
             'pointer-events-none absolute inset-x-1 z-10 h-0.5 rounded-full bg-primary',
             drop === 'before' ? '-top-px' : '-bottom-px',
@@ -457,17 +507,11 @@ function StoryText({
       )}
       <div className='flex flex-col items-center gap-1'>
         <span
-          draggable
           data-drag-handle=''
           aria-hidden='true'
           title={t('story.dragToReorder')}
-          onDragStart={(event) => {
-            event.dataTransfer.effectAllowed = 'move'
-            event.dataTransfer.setData('text/plain', String(number))
-            onDragStart()
-          }}
-          onDragEnd={onDragEnd}
-          className='flex h-4 w-5 cursor-grab items-center justify-center rounded-md text-muted-foreground/70 hover:bg-primary/10 hover:text-foreground active:cursor-grabbing'
+          onPointerDown={(event) => onDragStart(event)}
+          className='flex h-4 w-5 cursor-grab touch-none items-center justify-center rounded-md text-muted-foreground/70 select-none hover:bg-primary/10 hover:text-foreground active:cursor-grabbing'
         >
           <GripVertical className='size-3' />
         </span>
