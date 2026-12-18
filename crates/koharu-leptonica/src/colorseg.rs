@@ -169,16 +169,18 @@ fn cluster(image: &RgbImage, max_distance: i32, max_colors: i32) -> Option<Vec<[
 /// colour's first pixel.
 fn try_cluster(image: &RgbImage, max_distance: i32, max_colors: i32) -> Option<Vec<[u8; 3]>> {
     let limit = COLORMAP_SIZE.min(max_colors.max(0) as usize);
-    let max_distance2 = max_distance.wrapping_mul(max_distance);
-    let mut seeds: Vec<[i32; 3]> = Vec::new();
-    let mut sums: Vec<[i32; 3]> = Vec::new();
-    let mut counts: Vec<i32> = Vec::new();
+    let max_distance2 = i64::from(max_distance) * i64::from(max_distance);
+    let mut seeds: Vec<[i64; 3]> = Vec::new();
+    let mut sums: Vec<[i64; 3]> = Vec::new();
+    let mut counts: Vec<i64> = Vec::new();
     for pixel in image.pixels() {
-        let rgb = pixel.0.map(i32::from);
+        // Sums hold up to 255 × every pixel, which overflows i32 on pages
+        // larger than about 8.4 million pixels when one colour dominates.
+        let rgb = pixel.0.map(i64::from);
         let found = seeds.iter().position(|seed| {
             (0..3)
                 .map(|channel| (rgb[channel] - seed[channel]).pow(2))
-                .sum::<i32>()
+                .sum::<i64>()
                 <= max_distance2
         });
         match found {
@@ -419,4 +421,21 @@ fn composable_sizes(size: i32) -> (i32, i32) {
         }
     }
     (options[chosen].1, options[chosen].0)
+}
+
+#[cfg(test)]
+mod tests {
+    use image::{Rgb, RgbImage};
+
+    use super::try_cluster;
+
+    #[test]
+    fn cluster_sums_do_not_overflow_on_large_pages() {
+        // 2902² = 8,421,604 pixels of 255: 2,147,509,020, past i32::MAX.
+        let image = RgbImage::from_pixel(2902, 2902, Rgb([255, 255, 255]));
+        assert_eq!(
+            try_cluster(&image, 0, 256),
+            Some(vec![[255, 255, 255]])
+        );
+    }
 }
